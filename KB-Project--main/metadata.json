@@ -1,0 +1,8 @@
+{
+  "name": "SunCulture Technical Knowledge Base",
+  "description": "An interactive, searchable offline-first troubleshooting and FAQ portal for field technicians and installers servicing SunCulture solar pump, battery, and controller systems.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

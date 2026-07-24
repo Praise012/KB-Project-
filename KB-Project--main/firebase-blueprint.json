@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "Config": {
+      "title": "Config",
+      "description": "Dynamic configurations for system parameter specification sheets",
+      "type": "object",
+      "properties": {
+        "parameters": {
+          "type": "object",
+          "description": "Key-value engineering ratings and physical thresholds"
+        },
+        "troubles": {
+          "type": "array",
+          "description": "Troubleshooting wizards and support ticket criteria lists"
+        },
+        "ledCodes": {
+          "type": "array",
+          "description": "Dynamic lookup lists for diagnostic indicator mappings"
+        },
+        "faqs": {
+          "type": "array",
+          "description": "Interactive question and answer panels for technicians"
+        },
+        "items": {
+          "type": "array",
+          "description": "General lists of components, tools, or related data"
+        }
+      }
+    },
+    "UserCredential": {
+      "title": "UserCredential",
+      "description": "Registered technician logins to authentic in the secure panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { 
+          "type": "string",
+          "enum": ["Manager", "Field Engineer"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "password", "name", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/configs/{configId}": {
+      "schema": "Config",
+      "description": "Lookup configurations for pumps, custom kits, controllers, and SLA guidelines"
+    },
+    "/users/{username}": {
+      "schema": "UserCredential",
+      "description": "Dynamic technician logins valid for real-time collaboration"
+    }
+  }
+}
