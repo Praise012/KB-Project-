@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
 import SpecsHub from "./components/SpecsHub";
-import LEDDecoder from "./components/LEDDecoder";
 import TroubleWizard from "./components/TroubleWizard";
 import AICopilot from "./components/AICopilot";
 import AdminPanel from "./components/AdminPanel";
+import SunCultureLogo from "./components/SunCultureLogo";
 import { UserCredential } from "./types";
 import { renderFormattedText } from "./utils/textFormatter";
 import { 
@@ -25,6 +25,7 @@ import {
 } from "./data/kbData";
 import {
   Sun,
+  Moon,
   Activity,
   Layers,
   ShieldCheck,
@@ -39,7 +40,8 @@ import {
   Menu,
   X,
   Zap,
-  Wrench
+  Wrench,
+  Terminal
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -55,6 +57,26 @@ const loadInitialData = <T,>(key: string, defaultValue: T): T => {
 };
 
 export default function App() {
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    return (localStorage.getItem("sunculture_theme") as "dark" | "light") || "dark";
+  });
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
+  useEffect(() => {
+    localStorage.setItem("sunculture_theme", theme);
+    const root = window.document.documentElement;
+    if (theme === "light") {
+      root.classList.add("light");
+      root.classList.remove("dark");
+    } else {
+      root.classList.add("dark");
+      root.classList.remove("light");
+    }
+  }, [theme]);
+
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "specs" | "faqs" | "leds" | "wizard" | "copilot" | "maintenance" | "manual" | "admin"
   >("dashboard");
@@ -190,24 +212,22 @@ export default function App() {
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: Activity },
     { id: "specs", label: "Specs Sheet", icon: Layers },
-    { id: "faqs", label: "FAQs Portal", icon: HelpCircle },
-    { id: "leds", label: "LED Decoder", icon: Radio },
     { id: "wizard", label: "Diagnostic Wizard", icon: Wrench },
-    { id: "copilot", label: "AI Co-Pilot", icon: Sun },
+    { id: "copilot", label: "Awesome Ray", icon: Terminal },
     { id: "maintenance", label: "Resolution Expectations", icon: ShieldCheck },
     { id: "manual", label: "Raw Manual", icon: FileText },
   ] as const;
 
   return (
-    <div className="min-h-screen bg-[#050505] font-sans flex flex-col md:flex-row text-gray-300 antialiased selection:bg-amber-950/40 selection:text-amber-200" id="sunculture-app">
+    <div className={`min-h-screen bg-[#050505] font-sans flex flex-col md:flex-row text-gray-300 antialiased selection:bg-amber-950/40 selection:text-amber-200 ${theme === "light" ? "light" : "dark"}`} id="sunculture-app">
       {/* Sidebar Navigation */}
       <aside className="sticky top-0 bg-[#0a0a0a] text-gray-450 w-full md:w-64 max-h-screen md:h-screen flex flex-col justify-between shrink-0 border-r border-[#1a1a1a] shadow-2xl z-30">
         <div className="flex flex-col flex-1 overflow-y-auto">
           {/* Header Branding */}
           <div className="p-6 border-b border-[#1a1a1a] flex items-center justify-between bg-[#050505]/30">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 bg-[#151515] text-amber-500 border border-[#222] shadow-[0_0_8px_rgba(245,158,11,0.35)] rounded-xl flex items-center justify-center font-bold">
-                <Sun className="w-5 h-5 animate-pulse" />
+              <div className="w-9 h-9 bg-[#151515] border border-[#222] shadow-[0_0_8px_rgba(242,101,34,0.35)] rounded-xl flex items-center justify-center font-bold overflow-hidden">
+                <SunCultureLogo className="w-7 h-7 animate-spin-slow" size={28} />
               </div>
               <div>
                 <h1 className="font-serif text-[18px] font-medium tracking-tight text-white leading-none">SunCulture</h1>
@@ -308,10 +328,8 @@ export default function App() {
             <h2 className="text-xl font-medium text-white tracking-tight font-serif mt-0.5">
               {activeTab === "dashboard" && "Field Operations Control"}
               {activeTab === "specs" && "Engineering Parameters"}
-              {activeTab === "faqs" && "Frequently Answered Questions"}
-              {activeTab === "leds" && "Diagnostic LED Signals Decoder"}
-              {activeTab === "wizard" && "Interactive Trouble Shooter"}
-              {activeTab === "copilot" && "Real-Time AI Diagnostic Adviser"}
+              {activeTab === "wizard" && "Interactive Trouble Shooter & LED Decoder"}
+              {activeTab === "copilot" && "Awesome Ray Diagnostic AI"}
               {activeTab === "maintenance" && "Aftersales Response & Expectations"}
               {activeTab === "manual" && "Technical Source Handbook (.md)"}
               {activeTab === "admin" && "Administrative System Editor"}
@@ -319,6 +337,26 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 font-sans">
+            {/* Day / Night Mode Switcher with SunCulture Kenya corporate branding */}
+            <button
+              onClick={toggleTheme}
+              className="flex items-center gap-2 text-xs font-semibold px-3.5 py-1.5 rounded-xl border transition-all cursor-pointer bg-[#0d0d0d] border-[#222] text-amber-500 hover:bg-[#121212] hover:border-amber-500/30 select-none font-mono"
+              title={theme === "light" ? "Switch to Night Mode" : "Switch to Day Mode"}
+              id="theme-toggle-btn"
+            >
+              {theme === "light" ? (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="hidden sm:inline">Night Mode</span>
+                </>
+              ) : (
+                <>
+                  <SunCultureLogo className="w-4 h-4 animate-spin-slow" size={16} />
+                  <span className="hidden sm:inline">Day Mode</span>
+                </>
+              )}
+            </button>
+
             {/* Padlock button explicitly requested for accessing admin editing */}
             <button
               onClick={() => setActiveTab("admin")}
@@ -366,7 +404,7 @@ export default function App() {
                       SunCulture Solar Irrigation Knowledge Engine
                     </h3>
                     <p className="text-xs text-gray-400 leading-relaxed">
-                      Equipping field engineers and installers with real-time specs, reactive LED codes, safety sheets, and an AI-driven diagnostics copilot. Works completely off-grid.
+                      Equipping field engineers and installers with real-time specs, reactive LED codes, safety sheets, and Awesome Ray AI diagnostics. Works completely off-grid.
                     </p>
                     <div className="flex flex-wrap gap-2.5">
                       <button
@@ -521,7 +559,7 @@ export default function App() {
                     <div className="p-4 bg-[#151515] rounded-xl border border-[#222] text-xs leading-relaxed text-gray-455 flex items-start gap-3">
                       <HelpCircle className="w-5 h-5 text-amber-505 shrink-0 mt-0.5" />
                       <div>
-                        <strong>Ready to resolve this?</strong> Check out the <button onClick={() => setActiveTab("leds")} className="text-amber-500 font-bold hover:underline cursor-pointer">LED Decoders Tab</button> to find immediate actions, or load the <button onClick={() => setActiveTab("wizard")} className="text-amber-500 font-bold hover:underline cursor-pointer">Diagnostic Wizard</button> to trace fault symptoms step-by-step.
+                        <strong>Ready to resolve this?</strong> Load the <button onClick={() => setActiveTab("wizard")} className="text-amber-500 font-bold hover:underline cursor-pointer">Diagnostic Wizard</button> to find immediate actions, decode LED codes, or trace fault symptoms step-by-step.
                       </div>
                     </div>
                   </div>
@@ -545,107 +583,6 @@ export default function App() {
               </motion.div>
             )}
 
-            {activeTab === "faqs" && (
-              <motion.div
-                key="faqs"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                className="space-y-6"
-                id="view-faqs"
-              >
-                {/* Advanced Search & Filtering Header */}
-                <div className="bg-[#0d0d0d] p-6 rounded-2xl border border-[#1a1a1a] space-y-4">
-                  <div>
-                    <h3 className="text-base font-serif font-medium text-white">Expert Field FAQs Portal</h3>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Grounded, SunCulture engineering guidelines structured for quick on-site troubleshooting checks. Click a row to expand its answers.
-                    </p>
-                  </div>
-                  {/* Search Bar Block as explicitly requested */}
-                  <div className="relative w-full max-w-2xl bg-[#0d0d0d]">
-                    <input
-                      type="text"
-                      placeholder="Search question keywords (e.g., reset, fault, maintenance)..."
-                      value={faqSearch}
-                      onChange={(e) => setFaqSearch(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 border border-[#222] rounded-xl bg-[#111] text-gray-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-medium font-sans"
-                    />
-                    <Search className="absolute left-3 top-3 w-4 h-4 text-gray-500" />
-                  </div>
-                </div>
-
-                <div className="space-y-6 animate-fadeIn">
-                  {[pumpState, batteryState, controllerState].map((cat) => {
-                    const matchedFaqs = getFilteredFaqs(cat.faqs);
-                    return (
-                      <div key={cat.id} className="bg-[#0d0d0d] rounded-2xl border border-[#1a1a1a] p-5 space-y-4" id={`faq-cat-pane-${cat.id}`}>
-                        <div className="flex justify-between items-center border-b border-[#151515] pb-2">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5 font-mono">
-                            {cat.name} FAQ Guide
-                          </h4>
-                          <span className="text-[10px] text-gray-550 font-mono">
-                            {matchedFaqs.length} match{matchedFaqs.length !== 1 ? "es" : ""}
-                          </span>
-                        </div>
-                        
-                        <div className="space-y-2.5">
-                          {matchedFaqs.length > 0 ? (
-                            matchedFaqs.map((faq, fIdx) => {
-                              const elementKey = `${cat.id}-${fIdx}`;
-                              const isOpen = !!faqOpenState[elementKey];
-                              return (
-                                <div
-                                  key={fIdx}
-                                  className="border border-[#1a1a1a] rounded-xl overflow-hidden transition-all bg-[#0d0d0d]"
-                                  id={`faq-item-${elementKey}`}
-                                >
-                                  <button
-                                    onClick={() => toggleFaq(elementKey)}
-                                    className="w-full text-left p-4 flex justify-between items-center gap-4 bg-[#111] hover:bg-[#151515] transition-colors cursor-pointer"
-                                  >
-                                    <span className="text-xs font-medium text-gray-300 leading-relaxed font-sans">{faq.question}</span>
-                                    <span className="text-amber-500 font-bold text-xs select-none">{isOpen ? "▲" : "▼"}</span>
-                                  </button>
-                                  <AnimatePresence>
-                                    {isOpen && (
-                                      <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: "auto", opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        className="p-4 border-t border-[#1a1a1a] text-xs text-gray-400 bg-[#080808]/50 leading-relaxed font-sans"
-                                      >
-                                        {renderFormattedText(faq.answer)}
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
-                                </div>
-                              );
-                            })
-                          ) : (
-                            <div className="p-4 text-center text-xs text-gray-500 italic bg-[#111]/40 border border-dashed border-[#1a1a1a] rounded-xl">
-                              No questions in this section match your lookup words.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-
-            {activeTab === "leds" && (
-              <motion.div
-                key="leds"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-              >
-                <LEDDecoder controllerData={controllerState} />
-              </motion.div>
-            )}
-
             {activeTab === "wizard" && (
               <motion.div
                 key="wizard"
@@ -657,6 +594,7 @@ export default function App() {
                   pumpData={pumpState}
                   batteryData={batteryState}
                   controllerData={controllerState}
+                  initialSystem="leds"
                 />
               </motion.div>
             )}
@@ -668,7 +606,13 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
               >
-                <AICopilot />
+                <AICopilot
+                  pumpData={pumpState}
+                  batteryData={batteryState}
+                  controllerData={controllerState}
+                  kitsData={kitsState}
+                  slaData={slaState}
+                />
               </motion.div>
             )}
 

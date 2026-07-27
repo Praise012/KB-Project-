@@ -1,13 +1,21 @@
 import { useState, useRef, useEffect } from "react";
 import { ChatMessage } from "../types";
-import { Sparkles, MessageSquare, Send, RefreshCw, Layers, ShieldAlert, Zap } from "lucide-react";
+import { Terminal, Send, RefreshCw } from "lucide-react";
 
-export default function AICopilot() {
+interface AICopilotProps {
+  pumpData?: any;
+  batteryData?: any;
+  controllerData?: any;
+  kitsData?: any;
+  slaData?: any;
+}
+
+export default function AICopilot({ pumpData, batteryData, controllerData, kitsData, slaData }: AICopilotProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "m0",
       role: "model",
-      text: "Hello, I am the guy who knows it 😉. Ask away ",
+      text: "Hello! I'm Awesome Ray >_. Ask me any technical or electrical question about SunCulture arrays.",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -60,6 +68,13 @@ export default function AICopilot() {
         body: JSON.stringify({
           prompt: textToSend,
           history: messages.map((m) => ({ role: m.role, text: m.text })),
+          kbData: {
+            pumps: pumpData,
+            batteries: batteryData,
+            controllers: controllerData,
+            kits: kitsData,
+            sla: slaData,
+          }
         }),
       });
 
@@ -95,7 +110,7 @@ export default function AICopilot() {
       {
         id: "reset_" + Date.now(),
         role: "model",
-        text: "History reset. Ask me a new technical or electrical question regarding SunCulture arrays.",
+        text: "History reset. I'm Awesome Ray >_. Ask me a new technical or electrical question regarding SunCulture arrays.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       },
     ]);
@@ -107,16 +122,16 @@ export default function AICopilot() {
       <div className="p-4 border-b border-[#1a1a1a] flex items-center justify-between bg-[#111]">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-[#1a1a1a] border border-[#222] rounded-xl flex items-center justify-center text-amber-500 shadow-sm">
-            <Sparkles className="w-4.5 h-4.5" />
+            <Terminal className="w-4.5 h-4.5" />
           </div>
           <div>
             <h2 className="text-sm font-medium text-white flex items-center gap-1.5 font-serif">
-              AI Smart Diagnostics Co-Pilot
+              Awesome Ray
               <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded bg-emerald-950/25 text-emerald-400 border border-emerald-900/40 text-[9px] font-bold uppercase tracking-wider font-mono">
-                Active server
+                Active &gt;_
               </span>
             </h2>
-            <p className="text-[11px] text-gray-550">Real-time solar pump & controller diagnostic wizard.</p>
+            <p className="text-[11px] text-gray-550">Short, direct AI diagnostics & point-form troubleshooting procedures.</p>
           </div>
         </div>
         <button
@@ -140,8 +155,8 @@ export default function AICopilot() {
               className={`flex ${isUser ? "justify-end" : "justify-start"} items-start gap-2 max-w-full`}
             >
               {!isUser && (
-                <div className="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222] text-amber-500 flex items-center justify-center flex-shrink-0 text-xs shadow-sm">
-                  <Sparkles className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222] text-amber-500 flex items-center justify-center flex-shrink-0 text-xs shadow-sm font-mono font-bold">
+                  <Terminal className="w-4 h-4" />
                 </div>
               )}
               <div
@@ -181,8 +196,8 @@ export default function AICopilot() {
             <div className="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222] text-amber-550 flex items-center justify-center animate-spin">
               <RefreshCw className="w-3.5 h-3.5" />
             </div>
-            <div className="px-4 py-3 border border-[#1a1a1a] bg-[#0d0d0d] rounded-2xl rounded-tl-xs text-xs text-gray-400 font-medium tracking-tight shadow-sm">
-              Analyzing telemetry variables & drafting checks model...
+            <div className="px-4 py-3 border border-[#1a1a1a] bg-[#0d0d0d] rounded-2xl rounded-tl-xs text-xs text-gray-400 font-medium tracking-tight shadow-sm font-mono">
+              Awesome Ray &gt;_ drafting direct steps...
             </div>
           </div>
         )}
@@ -208,7 +223,7 @@ export default function AICopilot() {
       <div className="p-4 border-t border-[#1a1a1a] flex gap-2">
         <input
           type="text"
-          placeholder="Type active symptoms (e.g. Amber blink code 3, loose splice wire)..."
+          placeholder="Ask Awesome Ray a diagnostic question..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={(e) => {
@@ -230,3 +245,4 @@ export default function AICopilot() {
     </div>
   );
 }
+

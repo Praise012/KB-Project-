@@ -538,8 +538,8 @@ export const BATTERY_DATA: CategoryData = {
 
 export const CONTROLLER_DATA: CategoryData = {
   id: "controllers",
-  name: "Controller Systems (CSD / Falcon Units)",
-  description: "The intelligent control systems executing Maximum Power Point Tracking (MPPT), pump speed limits, cellular communications, and core safety shutdown procedures.",
+  name: "Falcon CSD & Controller Units",
+  description: "The intelligent CSD control systems executing Maximum Power Point Tracking (MPPT), pump speed limits, cellular communications, and core safety shutdown procedures.",
   modelDetails: "SunCulture CSD Series (CSD-SC-36) & Falcon Controllers equipped with remote GPRS diagnostics and status alarms.",
   parameters: {
     "Micro Controller Architecture": "ARM Cortex-M4 32-bit hardware core",
@@ -551,34 +551,54 @@ export const CONTROLLER_DATA: CategoryData = {
   },
   ledCodes: [
     {
+      code: "LEDs do not display when unit is switched ON",
+      meaning: "Faulty CSD Switch / Overvoltage / Loose PV Cables",
+      action: "**Possible Causes:**\n- Faulty CSD switch\n- CSD with overvoltage\n- Loose PV screw block\n- Loosely connected PV MC4 cables\n\n**Troubleshooting Procedure:**\n- Ensure PV cables are connected properly\n- Otherwise escalate the case to SSC or T&R teams"
+    },
+    {
+      code: "Continuous blinking Green LED",
+      meaning: "Pump Cable Disconnected from Controller",
+      action: "**Possible Causes:**\n- Pump cable disconnect from the controller to the pump\n\n**Troubleshooting Procedure:**\n- Check if pump cable is connected to the controller\n- Escalate to SSC and T&R teams"
+    },
+    {
+      code: "Persistent dry run",
+      meaning: "Loose / Broken / Clogged Water Level Sensor",
+      action: "**Possible Causes:**\n- Loose sensor switch\n- Broken sensor jack pin\n- Clogged sensor switch\n\n**Troubleshooting Procedure:**\n- Ensure the water level is sufficient\n- Escalate the case to SSC or T&R teams"
+    },
+    {
+      code: "Solid green, blue and red LEDs & pump not running",
+      meaning: "Firmware Glitch / Lockhours Arrears / Device Locked",
+      action: "**Possible Causes:**\n- Firmware Glitch\n- 840/99999 connectivity lockhours/Arrears\n- Device locked\n\n**Troubleshooting Procedure:**\n- Confirm on AMT whether the customer is in arrears\n- Check on IoT to unlock the device and/or adjust the lock hours setting\n- Escalate to SSC and T&R teams if there is no change"
+    },
+    {
+      code: "Solid green and red LEDs & Pump is not running",
+      meaning: "Available Sunlight Too Low to Run Pump",
+      action: "**Possible Causes:**\n- Available sunlight is too low and the pump cannot run\n\n**Troubleshooting Procedure:**\n- Check weather conditions\n- Assign engineer to assess the panel and/or pump\n- Escalate to SSC and T&R teams"
+    },
+    {
       code: "Solid Green",
-      meaning: "Charging & Normal Active Operation",
-      action: "System is operating normally. Solar panels are actively charging the ClimateSmart battery, and the water pump is running at full capacity with standard water pressure. No technician intervention required."
+      meaning: "CSD ON & Pump Working",
+      action: "**Status Confirmation:**\nCSD controller is ON and the water pump is actively working under normal operation.\n\n**Troubleshooting Procedure:**\n- System operating normally; no technician intervention required.\n- Ensure PV array remains in direct sunlight and pump inlet stays submerged."
     },
     {
       code: "Blinking Green",
-      meaning: "Standby / Fully Charged / Tank Filled",
-      action: "Battery has achieved 100% capacity state of charge, or storage water reservoir is filled (Tank Full signal active). Controller is in a safe standby sleep mode and will auto-resume pumping as soon as tank levels drop or load demands trigger."
+      meaning: "CSD Standby / Tank Full Signal Active",
+      action: "**Status Confirmation:**\nStorage water reservoir is full or CSD controller is in standby sleep mode.\n\n**Troubleshooting Procedure:**\n- Check water tank level.\n- CSD controller will automatically resume pumping as soon as water level drops."
     },
     {
-      code: "Solid Green and Red",
+      code: "Solid Green and Red (Ground Fault)",
       meaning: "Cable Earth Leakage / Ground Resistance Fault",
-      action: "Detection of electrical ground leakage. Current is leaking from submersible cables into the borewell water. Inspect the middle splice join for waterproof sealing breach. Clean and reinstall joint using self-amalgamating vulcanising rubber tape."
+      action: "**Possible Causes:**\n- Electrical ground leakage into borewell water from submersible cable splice.\n\n**Troubleshooting Procedure:**\n- Inspect middle splice joint for waterproof sealing breach.\n- Clean and reinstall joint using self-amalgamating vulcanising rubber tape."
     },
     {
       code: "Solid Green and Blue",
       meaning: "PAYG Pending Activation or GSM Telematics Syncing",
-      action: "The controller is currently establishing GPRS handshake protocol lines with Sunculture cellular servers, or PAYG account has expired/credits are depleted. Verify cellular signal strength, reposition antenna, or assist customer with solar credit payments."
-    },
-    {
-      code: "Solid Green, Red and blue",
-      meaning: "System Startup Boot & PCB Self-Diagnostic Test",
-      action: "Initiated instantly when battery switches are toggled ON. All LED channels illuminate for a 3-second self-diagnostic sweep. If the controller remains permanently locked on this triple-solid state, perform complete battery-terminal isolation and manual power cycle."
+      action: "**Possible Causes:**\n- Establishing GPRS handshake with SunCulture cellular servers or PAYG credit depleted.\n\n**Troubleshooting Procedure:**\n- Verify GSM cellular signal strength and antenna orientation.\n- Assist customer with solar credit payments."
     },
     {
       code: "Blinking Green, Red and blue",
-      meaning: "OTA Firmware Update/Flash Mode Active",
-      action: "Controller micro-assemblies are downloading over-the-air system firmware updates via GPRS modem. STRICT CRITICAL WARNING: Do not isolate power or turn off battery switch! Wait 10 to 15 minutes for flashing sequence to finalize. System will reboot into Solid Green automatically."
+      meaning: "OTA Firmware Update / Flash Mode Active",
+      action: "**Possible Causes:**\n- Controller micro-assemblies downloading over-the-air system firmware updates via GPRS modem.\n\n**Troubleshooting Procedure:**\n- STRICT CRITICAL WARNING: Do not isolate power or turn off CSD switch!\n- Wait 10 to 15 minutes for flashing sequence to finalize. System will reboot automatically."
     }
   ],
   troubles: [
@@ -965,6 +985,84 @@ export const KITS_DATA: MaterialsKit[] = [
       { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
       { productCode: "D-I-HU", description: "DIRECT IRRIGATION HU", quantity: 1 },
       { productCode: "DT-30-16-1000", description: "DRIP TAPE -30CM - 16MM - 1000M", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSB2 + RM2S kit",
+    items: [
+      { productCode: "CSB2-C-960-5-600", description: "CLIMATESMART -CSB2- CONTROLLER - 960WH - 5 LIGHTS - 600 LUMENS", quantity: 1 },
+      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "RM-HU-25-3-1", description: "RAINMAKER2 - HEAD UNIT - 25MM - 3 BUTTERFLY - 1 JET", quantity: 1 },
+      { productCode: "HDPE-10-25-100", description: "HDPE PIPE - PN10 - 25MM - 100M", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSD2 + RM2S kit",
+    items: [
+      { productCode: "CSD2-SC-48", description: "CLIMATESMART DIRECT 2 - SOLAR CONTROLLER - 48V", quantity: 1 },
+      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
+      { productCode: "RM2-CSD-HU-25", description: "RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
+      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
+      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
+    ]
+  },
+  {
+    name: "Refurb CSD+RM2",
+    items: [
+      { productCode: "R-RM2S-SP-NC-24-70-1150-50-3-2.5", description: "REFURBISHED RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 24V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "R-GD32-CSD-SC-36", description: "REFURBISHED SURFACE CLIMATESMART DIRECT - SURFACE PUMP SOLAR CONTROLLER - 36V", quantity: 1 },
+      { productCode: "R-SM-M-330-36", description: "REFURBISHED SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
+      { productCode: "R-MC4-M/F-EC-2.5-5", description: "REFURBISHED MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
+      { productCode: "R-EC-2-0.5-50", description: "REFURBISHED ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "R-RM2-CSD-HU-25", description: "REFURBISHED RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
+      { productCode: "R-DR-SB", description: "REFURBISHED DRY RUN SENSOR BRACKET", quantity: 1 },
+      { productCode: "R-DR-S", description: "REFURBISHED DRY RUN SENSOR", quantity: 1 },
+      { productCode: "BL-C-CSD-R", description: "BALANCING CABLE - CSD REFURBISHED", quantity: 1 },
+      { productCode: "R-ST-90", description: "REFURBISHED STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSD+RM2",
+    items: [
+      { productCode: "GD32-CSD-SC-36", description: "SURFACE CLIMATESMART DIRECT - SURFACE PUMP SOLAR CONTROLLER - 36V", quantity: 1 },
+      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
+      { productCode: "RM2-CSD-HU-25", description: "RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
+      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "BL-C-CSD", description: "BALANCING CABLE - CSD", quantity: 1 },
+      { productCode: "BL-C", description: "BALANCING CABLE", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
+      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
     ]
   }
 ];

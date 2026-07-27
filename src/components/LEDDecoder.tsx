@@ -39,24 +39,29 @@ export default function LEDDecoder({ controllerData = CONTROLLER_DATA }: LEDDeco
     if (codeLower.includes("green")) {
       activeColors.push({ name: "green", bg: "bg-emerald-500 shadow-lg shadow-emerald-500/40" });
     }
-    if (codeLower.includes("red")) {
+    if (codeLower.includes("red") || codeLower.includes("dry")) {
       activeColors.push({ name: "red", bg: "bg-rose-500 shadow-lg shadow-rose-500/40" });
     }
     if (codeLower.includes("blue")) {
       activeColors.push({ name: "blue", bg: "bg-blue-500 shadow-lg shadow-blue-500/40" });
     }
 
+    if (activeColors.length === 0) {
+      // Unlit/Off LED state
+      activeColors.push({ name: "off", bg: "bg-gray-700 opacity-60" });
+    }
+
     return (
       <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0d0d0d]/90 border border-[#1a1a1a]">
         {activeColors.map((color, idx) => (
           <div key={idx} className="relative w-4.5 h-4.5 rounded-full flex items-center justify-center">
-            {isAnimate && (
+            {isAnimate && color.name !== "off" && (
               <div
                 className={`absolute inset-0 rounded-full ${color.bg} opacity-60 animate-ping`}
                 style={{ animationDuration: "1.4s" }}
               ></div>
             )}
-            {isAnimate && (
+            {isAnimate && color.name !== "off" && (
               <div
                 className={`absolute inset-0 rounded-full ${color.bg} opacity-80 animate-pulse`}
                 style={{ animationDuration: "1s" }}
@@ -74,10 +79,10 @@ export default function LEDDecoder({ controllerData = CONTROLLER_DATA }: LEDDeco
       <div className="p-6 border-b border-[#1a1a1a] bg-[#111]">
         <h2 className="text-lg font-serif font-medium text-white flex items-center gap-2">
           <Layers className="w-5 h-5 text-amber-500" />
-          ClimateSmart Controller LED Signal Decoder
+          Falcon CSD Controller LED Signal Decoder
         </h2>
         <p className="text-xs text-gray-500 mt-1">
-          Observe the active status LED indicator on the physical front cover of the controller box. Tap its representation below to find the exact dynamic diagnosis.
+          Observe the active status LED indicator on the physical front cover of the CSD unit. Tap any pattern below to diagnose hardware and system signals.
         </p>
       </div>
 
@@ -137,12 +142,12 @@ export default function LEDDecoder({ controllerData = CONTROLLER_DATA }: LEDDeco
                   <h3 className="text-lg font-serif font-medium text-white">{selectedLed.code} Signal Detect</h3>
                 </div>
                 <p className="text-xs text-gray-300 mt-2">
-                  System Diagnosis: <span className="text-amber-500 font-semibold underline decoration-wavy decoration-amber-500/40">{selectedLed.meaning}</span>
+                  Calculated Diagnostic: <span className="text-amber-500 font-semibold underline decoration-wavy decoration-amber-500/40">{selectedLed.meaning}</span>
                 </p>
               </div>
 
               <div className="bg-[#0d0d0d] p-5 rounded-xl border border-[#1a1a1a] shadow-md space-y-3">
-                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">RECOMMENDED FIELDPACK ACTION</span>
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">TROUBLESHOOTING PROCEDURE</span>
                 <div className="text-xs text-gray-300 leading-relaxed">
                   {renderFormattedText(selectedLed.action)}
                 </div>

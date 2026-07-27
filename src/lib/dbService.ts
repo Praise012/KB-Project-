@@ -94,10 +94,12 @@ export async function seedInitialDatabaseIfEmpty() {
         return;
       }
 
-      if (!snap.exists()) {
+      const shouldSeed = !snap.exists() || (cfg.id === "kits" && (!snap.data()?.items || snap.data()?.items.length < KITS_DATA.length));
+
+      if (shouldSeed) {
         try {
           await setDoc(docRef, cfg.default);
-          console.log(`Seeded default config for: ${cfg.id}`);
+          console.log(`Seeded or updated default config for: ${cfg.id}`);
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, `${CONFIGS_COLL}/${cfg.id}`);
         }
