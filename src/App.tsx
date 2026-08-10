@@ -78,8 +78,38 @@ export default function App() {
   }, [theme]);
 
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "specs" | "faqs" | "leds" | "wizard" | "copilot" | "maintenance" | "manual" | "admin"
+    "dashboard" | "specs" | "faqs" | "leds" | "wizard" | "copilot" | "maintenance" | "manual"
   >("dashboard");
+
+  const [timeDisplayMode, setTimeDisplayMode] = useState<"date" | "time">("date");
+  const [eatFormattedDate, setEatFormattedDate] = useState("");
+  const [eatFormattedTime, setEatFormattedTime] = useState("");
+
+  useEffect(() => {
+    const updateEatTime = () => {
+      const now = new Date();
+      // East African Standard Time (GMT +3 Nairobi)
+      const dStr = now.toLocaleDateString("en-GB", {
+        timeZone: "Africa/Nairobi",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+      const tStr = now.toLocaleTimeString("en-GB", {
+        timeZone: "Africa/Nairobi",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+      setEatFormattedDate(dStr);
+      setEatFormattedTime(`${tStr} EAT (GMT+3)`);
+    };
+
+    updateEatTime();
+    const timer = setInterval(updateEatTime, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const [globalSearch, setGlobalSearch] = useState("");
   const [offlineMode, setOfflineMode] = useState(false); // Default to false for active cloud integration
@@ -231,7 +261,7 @@ export default function App() {
               </div>
               <div>
                 <h1 className="font-serif text-[18px] font-medium tracking-tight text-white leading-none">SunCulture</h1>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1 font-mono">Field Base V3.2</p>
+                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1 font-mono">Made by Praise</p>
               </div>
             </div>
             {/* Mobile menu toggle */}
@@ -270,24 +300,6 @@ export default function App() {
                 </button>
               );
             })}
-
-            <div className="pt-4 border-t border-[#121212]/80 mt-4">
-              <button
-                onClick={() => {
-                  setActiveTab("admin");
-                  setMobileMenuOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all border ${
-                  activeTab === "admin"
-                    ? "bg-amber-600/10 text-amber-400 border-amber-600/30"
-                    : "text-amber-500/80 border-dashed border-[#222] hover:text-amber-500 hover:bg-[#121212]"
-                }`}
-                id="side-tab-admin"
-              >
-                <span>{currentUser ? "🔑" : "🔒"}</span>
-                <span>{currentUser ? `${currentUser.name} (${(currentUser.role === "Manager" || currentUser.role === "Admin") ? "Admin" : "OA"})` : "Technician Portal"}</span>
-              </button>
-            </div>
           </nav>
         </div>
 
@@ -331,8 +343,7 @@ export default function App() {
               {activeTab === "wizard" && "Interactive Trouble Shooter & LED Decoder"}
               {activeTab === "copilot" && "Awesome Ray Diagnostic AI"}
               {activeTab === "maintenance" && "Aftersales Response & Expectations"}
-              {activeTab === "manual" && "Technical Source Handbook (.md)"}
-              {activeTab === "admin" && "Administrative System Editor"}
+              {activeTab === "manual" && "Technical Source Handbook & Technician Portal"}
             </h2>
           </div>
 
@@ -357,28 +368,18 @@ export default function App() {
               )}
             </button>
 
-            {/* Padlock button explicitly requested for accessing admin editing */}
+            {/* Interactive East African Standard Time (GMT +3 Nairobi) Clock */}
             <button
-              onClick={() => setActiveTab("admin")}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
-                activeTab === "admin"
-                  ? "bg-amber-600/20 text-amber-400 border-amber-600/40"
-                  : currentUser 
-                    ? "bg-[#0d0d0d] border-emerald-950/40 text-emerald-400 hover:bg-[#121212]"
-                    : "bg-[#0d0d0d] border-[#222] text-amber-500 hover:bg-[#121212]"
-              }`}
-              title="Edit parameters & procedures"
+              onClick={() => setTimeDisplayMode((prev) => (prev === "date" ? "time" : "date"))}
+              className="flex items-center gap-2 text-xs text-amber-400 bg-[#0d0d0d] px-3.5 py-1.5 rounded-xl border border-[#1a1a1a] hover:border-amber-500/40 font-mono cursor-pointer transition-all select-none shadow-xs"
+              title="Click to toggle between EAT Date and EAT Time"
+              id="eat-clock-btn"
             >
-              <span className="text-base leading-none">{currentUser ? "🔑" : "🔒"}</span>
-              <span className="hidden sm:inline font-mono">
-                {currentUser ? currentUser.name : "Sign In"}
+              <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>
+                {timeDisplayMode === "date" ? `Date: ${eatFormattedDate}` : `Time: ${eatFormattedTime}`}
               </span>
             </button>
-
-            <div className="flex items-center gap-1.5 text-xs text-gray-400 bg-[#0d0d0d] px-3.5 py-1.5 rounded-xl border border-[#1a1a1a] font-mono">
-              <Clock className="w-3.5 h-3.5 text-[#444]" />
-              <span>UTC Time: 2026-06-16</span>
-            </div>
           </div>
         </header>
 
@@ -666,16 +667,17 @@ export default function App() {
               </motion.div>
             )}
 
-            {/* Raw manual source view */}
+            {/* Raw manual source view & Technician Login Portal */}
             {activeTab === "manual" && (
               <motion.div
                 key="manual"
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                className="space-y-6"
+                className="space-y-8"
                 id="view-manual"
               >
+                {/* Header for Raw Manual */}
                 <div className="bg-[#0d0d0d] p-5 rounded-2xl border border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h3 className="text-base font-serif font-medium text-white">Consolidated System Manual (Markdown)</h3>
@@ -693,30 +695,32 @@ export default function App() {
                   </button>
                 </div>
 
+                {/* Centerpiece: Technician Authentication & System Portal */}
+                <div className="max-w-4xl mx-auto space-y-4 my-6" id="centered-technician-portal">
+                  <div className="flex items-center justify-center gap-3 text-center">
+                    <div className="h-px bg-[#222] flex-1"></div>
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-500 bg-[#111] px-4 py-1.5 rounded-full border border-amber-500/30 flex items-center gap-2">
+                      <span>🔑</span> TECHNICIAN PORTAL & SYSTEM AUTHENTICATION
+                    </span>
+                    <div className="h-px bg-[#222] flex-1"></div>
+                  </div>
+
+                  <AdminPanel
+                    currentUser={currentUser}
+                    setCurrentUser={setCurrentUser}
+                    usersList={usersList}
+                    pumpState={pumpState}
+                    batteryState={batteryState}
+                    controllerState={controllerState}
+                    kitsState={kitsState}
+                    slaState={slaState}
+                  />
+                </div>
+
+                {/* Markdown Handbook display */}
                 <div className="bg-[#080808] text-gray-400 p-6 rounded-2xl font-mono text-xs border border-[#1a1a1a] leading-relaxed overflow-x-auto whitespace-pre">
                   {RAW_MARKDOWN_CONTENT}
                 </div>
-              </motion.div>
-            )}
-
-            {/* Admin Credentials Panel */}
-            {activeTab === "admin" && (
-              <motion.div
-                key="admin"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-              >
-                <AdminPanel
-                  currentUser={currentUser}
-                  setCurrentUser={setCurrentUser}
-                  usersList={usersList}
-                  pumpState={pumpState}
-                  batteryState={batteryState}
-                  controllerState={controllerState}
-                  kitsState={kitsState}
-                  slaState={slaState}
-                />
               </motion.div>
             )}
           </AnimatePresence>
