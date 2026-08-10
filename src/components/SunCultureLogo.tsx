@@ -3,44 +3,47 @@ import React from "react";
 interface SunCultureLogoProps {
   className?: string;
   size?: number;
+  showText?: boolean;
 }
 
-export default function SunCultureLogo({ className = "", size = 24 }: SunCultureLogoProps) {
+export default function SunCultureLogo({ className = "", size = 28, showText = false }: SunCultureLogoProps) {
+  const gradientId = React.useId().replace(/:/g, "_");
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      {/* Sun Core (Yellow-Orange Radiant Glow) */}
-      <circle cx="45" cy="55" r="22" fill="#f26522" className="drop-shadow-[0_0_4px_rgba(242,101,34,0.4)]" />
+    <div className={`inline-flex items-center gap-2.5 ${showText ? "" : ""}`}>
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 100 100"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={className}
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="10%" y1="10%" x2="90%" y2="90%">
+            <stop offset="0%" stopColor="#EAB308" />   {/* Sun Yellow */}
+            <stop offset="50%" stopColor="#22C55E" />  {/* SunCulture Green */}
+            <stop offset="100%" stopColor="#06B6D4" /> {/* Cyan/Teal */}
+          </linearGradient>
+        </defs>
+        
+        {/* SunCulture Ring */}
+        <circle
+          cx="50"
+          cy="50"
+          r="37"
+          stroke={`url(#${gradientId})`}
+          strokeWidth="15"
+          fill="none"
+        />
+      </svg>
       
-      {/* Sun Rays */}
-      <path
-        d="M45 15V25M45 85V95M15 55H25M75 55H85M24 34L31 41M69 34L62 41M24 76L31 69M69 76L62 69"
-        stroke="#f26522"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-
-      {/* Beautiful overlaying agricultural green leaf representing growth & solar irrigation */}
-      <path
-        d="M45 55C45 55 58 32 78 32C78 32 82 45 72 65C62 85 45 85 45 55Z"
-        fill="#139c49"
-        className="drop-shadow-[0_2px_4px_rgba(19,156,73,0.3)]"
-      />
-
-      {/* Center vein of the leaf */}
-      <path
-        d="M45 55C52 52 64 45 78 32"
-        stroke="#ffffff"
-        strokeWidth="3"
-        strokeLinecap="round"
-        opacity="0.8"
-      />
-    </svg>
+      {showText && (
+        <span className="font-sans font-bold tracking-tight text-white text-lg">
+          SunCulture
+        </span>
+      )}
+    </div>
   );
 }
+

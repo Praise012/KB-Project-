@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from "react";
-import { ChatMessage } from "../types";
-import { Terminal, Send, RefreshCw } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Terminal, HardHat, Wrench, Hammer, AlertTriangle, RefreshCw, Cpu, Zap, Activity, CheckCircle2 } from "lucide-react";
+import { motion } from "motion/react";
 
 interface AICopilotProps {
   pumpData?: any;
@@ -10,239 +10,193 @@ interface AICopilotProps {
   slaData?: any;
 }
 
-export default function AICopilot({ pumpData, batteryData, controllerData, kitsData, slaData }: AICopilotProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "m0",
-      role: "model",
-      text: "Hello! I'm Awesome Ray >_. Ask me any technical or electrical question about SunCulture arrays.",
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    },
+export default function AICopilot({ }: AICopilotProps) {
+  const [progress, setProgress] = useState(78);
+  const [pinged, setPinged] = useState(false);
+  const [logs, setLogs] = useState<string[]>([
+    "[SYSTEM] Initiating Awesome Ray >_ core upgrade sequence...",
+    "[NEURAL] Loading SunCulture CSD & FalconPay telematics rules...",
+    "[ENGINE] Optimizing point-form troubleshooting generator...",
+    "[HARDWARE] Calibrating motor winding & dry-run diagnostic models...",
+    "[STATUS] Construction team actively welding new diagnostic modules...",
   ]);
-  const [inputValue, setInputValue] = useState("");
-  const [loading, setLoading] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const presets = [
-    {
-      label: "Test Motor Windings",
-      prompt: "What are the exact electrical steps to measure RainMaker2 submersible motor winding phase resistances with a multimeter, and what resistance parameters identify a burnt pump motor?",
-    },
-    {
-      label: "Bypass Dry Run Probe",
-      prompt: "How can I temporarily bypass the dry run water sensor lockout on the ClimateSmart controller for dynamic testing? Please detail the screw terminals and safety risks.",
-    },
-    {
-      label: "Battery Overheating Check",
-      prompt: "The ClimateSmart LiFePO4 battery box is reading warm and entering a high-temperature thermal lockout. What instructions should I follow to stabilize it safely?",
-    },
-    {
-      label: "Cell Balancing Float",
-      prompt: "The solar irrigation system is shutting off too early in the evening. How do I perform the slow passive BMS float balancing recharge to re-align cell capacities?",
-    },
-  ];
-
-  // Scroll viewport down
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    const timer = setInterval(() => {
+      setProgress((prev) => (prev >= 98 ? 78 : prev + 1));
+    }, 2500);
+    return () => clearInterval(timer);
+  }, []);
 
-  const handleSendMessage = async (textToSend: string) => {
-    if (!textToSend.trim() || loading) return;
-
-    const userMsg: ChatMessage = {
-      id: "m_user_" + Date.now().toString(),
-      role: "user",
-      text: textToSend,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    setInputValue("");
-    setLoading(true);
-
-    try {
-      const response = await fetch("/api/gemini/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: textToSend,
-          history: messages.map((m) => ({ role: m.role, text: m.text })),
-          kbData: {
-            pumps: pumpData,
-            batteries: batteryData,
-            controllers: controllerData,
-            kits: kitsData,
-            sla: slaData,
-          }
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Unable to connect with AI Diagnostic server.");
-      }
-
-      const data = await response.json();
-
-      const modelMsg: ChatMessage = {
-        id: "m_model_" + Date.now().toString(),
-        role: "model",
-        text: data.text || "I was unable to retrieve a response from the diagnostics database.",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-
-      setMessages((prev) => [...prev, modelMsg]);
-    } catch (err: any) {
-      const errorMsg: ChatMessage = {
-        id: "m_error_" + Date.now().toString(),
-        role: "model",
-        text: `**Connection Error**: ${err.message || "Failed to make a server call."}\n\n*Check that your dev-server is fully booted and your localized internet signal is stable. In offline deep-field conditions, you can tap other tabs to browse structured specifications without remote AI proxy functions.*`,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClearHistory = () => {
-    setMessages([
-      {
-        id: "reset_" + Date.now(),
-        role: "model",
-        text: "History reset. I'm Awesome Ray >_. Ask me a new technical or electrical question regarding SunCulture arrays.",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      },
+  const handlePingCrew = () => {
+    setPinged(true);
+    setLogs((prev) => [
+      `[PRIORITY PING ${new Date().toLocaleTimeString()}] Field Engineer dispatched speed-up signal! +5% upgrade boost applied.`,
+      ...prev.slice(0, 4),
     ]);
+    setProgress((prev) => Math.min(prev + 5, 99));
+    setTimeout(() => setPinged(false), 3000);
   };
 
   return (
-    <div className="bg-[#0d0d0d] rounded-2xl border border-[#1a1a1a] shadow-lg h-[650px] flex flex-col" id="ai-copilot">
-      {/* Header */}
-      <div className="p-4 border-b border-[#1a1a1a] flex items-center justify-between bg-[#111]">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-[#1a1a1a] border border-[#222] rounded-xl flex items-center justify-center text-amber-500 shadow-sm">
-            <Terminal className="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-medium text-white flex items-center gap-1.5 font-serif">
-              Awesome Ray
-              <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded bg-emerald-950/25 text-emerald-400 border border-emerald-900/40 text-[9px] font-bold uppercase tracking-wider font-mono">
-                Active &gt;_
-              </span>
-            </h2>
-            <p className="text-[11px] text-gray-550">Short, direct AI diagnostics & point-form troubleshooting procedures.</p>
+    <div className="bg-[#0a0a0a] rounded-2xl border border-[#1a1a1a] shadow-2xl overflow-hidden min-h-[620px] flex flex-col justify-between relative" id="ai-copilot-construction">
+      
+      {/* Animated Top Caution Banner */}
+      <div className="h-3.5 bg-[repeating-linear-gradient(45deg,#eab308,#eab308_15px,#000_15px,#000_30px)] w-full opacity-90 shadow-md"></div>
+
+      {/* Main Construction Container */}
+      <div className="flex-1 p-6 md:p-10 flex flex-col items-center justify-center text-center relative z-10 space-y-8">
+        
+        {/* Animated Crane & Construction Graphic Area */}
+        <div className="relative flex items-center justify-center">
+          
+          {/* Glowing Ambient Radial Backdrop */}
+          <div className="absolute w-64 h-64 bg-amber-500/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
+          
+          {/* Outer Rotating Gear Mechanism */}
+          <motion.div 
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
+            className="w-40 h-40 border-2 border-dashed border-amber-500/30 rounded-full flex items-center justify-center relative"
+          >
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 w-4 h-4 bg-amber-500 rounded-sm rotate-45"></div>
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2 w-4 h-4 bg-amber-500 rounded-sm rotate-45"></div>
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 w-4 h-4 bg-amber-500 rounded-sm rotate-45"></div>
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 w-4 h-4 bg-amber-500 rounded-sm rotate-45"></div>
+          </motion.div>
+
+          {/* Inner Counter-Rotating Mechanical Ring */}
+          <motion.div 
+            animate={{ rotate: -360 }}
+            transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
+            className="absolute w-28 h-28 border border-emerald-500/40 rounded-full"
+          ></motion.div>
+
+          {/* Centered Animated Crane & Hard Hat Icon Suite */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-1">
+            <motion.div
+              animate={{ y: [-4, 4, -4], rotate: [-2, 2, -2] }}
+              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+              className="w-16 h-16 bg-[#141414] border-2 border-amber-500 rounded-2xl flex items-center justify-center text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.35)] relative"
+            >
+              <HardHat className="w-9 h-9" />
+              
+              {/* Flashing Beacon */}
+              <motion.span 
+                animate={{ opacity: [0.2, 1, 0.2] }}
+                transition={{ repeat: Infinity, duration: 1 }}
+                className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-amber-400 rounded-full shadow-[0_0_10px_#f59e0b]"
+              />
+            </motion.div>
+
+            {/* Bouncing Tools */}
+            <div className="flex items-center gap-2 pt-1 text-amber-500/80">
+              <motion.div
+                animate={{ rotate: [0, 20, 0] }}
+                transition={{ repeat: Infinity, duration: 1.5 }}
+              >
+                <Wrench className="w-4 h-4" />
+              </motion.div>
+              <motion.div
+                animate={{ rotate: [0, -25, 0] }}
+                transition={{ repeat: Infinity, duration: 1.8 }}
+              >
+                <Hammer className="w-4 h-4" />
+              </motion.div>
+            </div>
           </div>
         </div>
-        <button
-          onClick={handleClearHistory}
-          className="text-gray-500 hover:text-gray-300 p-2 rounded-lg hover:bg-[#1a1a1a] text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-          title="Reset Chat Session"
-          id="btn-chat-reset"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Clear
-        </button>
-      </div>
 
-      {/* Messages layout pane */}
-      <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-[#080808]/40">
-        {messages.map((m) => {
-          const isUser = m.role === "user";
-          return (
-            <div
-              key={m.id}
-              className={`flex ${isUser ? "justify-end" : "justify-start"} items-start gap-2 max-w-full`}
-            >
-              {!isUser && (
-                <div className="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222] text-amber-500 flex items-center justify-center flex-shrink-0 text-xs shadow-sm font-mono font-bold">
-                  <Terminal className="w-4 h-4" />
-                </div>
-              )}
-              <div
-                className={`p-4 rounded-2xl max-w-[85%] border shadow-sm leading-relaxed space-y-2 whitespace-pre-wrap ${
-                  isUser
-                    ? "bg-[#151515] border-[#252525] text-[#eee] rounded-tr-xs"
-                    : "bg-[#0d0d0d]/80 border-[#1a1a1a] text-gray-300 rounded-tl-xs"
-                }`}
-              >
-                <div className="text-xs">
-                  {m.text.split("\n\n").map((chunk, paragraphIdx) => {
-                    // Quick check for bullet points or lists to render nice structured padding
-                    if (chunk.trim().startsWith("-") || chunk.trim().startsWith("*") || chunk.trim().match(/^\d+\./)) {
-                      return (
-                        <div key={paragraphIdx} className="mb-2 list-item-chunk text-xs font-mono pl-1 text-[11px] leading-relaxed text-gray-300">
-                          {chunk}
-                        </div>
-                      );
-                    }
-                    return (
-                      <p key={paragraphIdx} className="mb-2.5 last:mb-0 text-xs">
-                        {chunk}
-                      </p>
-                    );
-                  })}
-                </div>
-                <div className={`text-[9px] text-right mt-1 ${isUser ? "text-gray-550" : "text-gray-550"}`}>
-                  {m.timestamp}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        {loading && (
-          <div className="flex justify-start items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222] text-amber-550 flex items-center justify-center animate-spin">
-              <RefreshCw className="w-3.5 h-3.5" />
-            </div>
-            <div className="px-4 py-3 border border-[#1a1a1a] bg-[#0d0d0d] rounded-2xl rounded-tl-xs text-xs text-gray-400 font-medium tracking-tight shadow-sm font-mono">
-              Awesome Ray &gt;_ drafting direct steps...
-            </div>
+        {/* Title & Under Construction Heading */}
+        <div className="max-w-xl space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono font-bold tracking-widest uppercase">
+            <AlertTriangle className="w-3.5 h-3.5 animate-bounce text-amber-400" />
+            UNDER CONSTRUCTION &gt;_
           </div>
-        )}
-        <div ref={bottomRef} />
-      </div>
 
-      {/* Quick shortcuts presets */}
-      <div className="px-4 py-2 border-t border-[#1a1a1a] bg-[#111] flex flex-nowrap items-center gap-2 overflow-x-auto text-[10px] whitespace-nowrap scrollbar-none select-none">
-        <span className="text-gray-500 uppercase tracking-wider font-bold shrink-0 font-mono">SHORTCUTS:</span>
-        {presets.map((p, i) => (
+          <h2 className="text-3xl font-serif font-medium text-white tracking-tight">
+            Awesome Ray AI is Building!
+          </h2>
+
+          <p className="text-sm text-gray-400 leading-relaxed font-sans">
+            Our next-generation <span className="text-amber-400 font-semibold font-serif">Awesome Ray</span> diagnostic co-pilot is currently under heavy active construction. We are fine-tuning neural diagnostic models to deliver lightning-fast, direct point-form field procedures.
+          </p>
+        </div>
+
+        {/* Animated Construction Progress Bar */}
+        <div className="w-full max-w-md space-y-2.5 bg-[#121212] p-4 rounded-xl border border-[#222]">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className="text-gray-400 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
+              Awesome Ray v3.4 Upgrade Progress
+            </span>
+            <span className="text-amber-400 font-bold">{progress}%</span>
+          </div>
+
+          <div className="w-full bg-[#1e1e1e] h-3 rounded-full overflow-hidden p-0.5 border border-[#2a2a2a] relative">
+            <motion.div 
+              className="bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 h-full rounded-full relative"
+              style={{ width: `${progress}%` }}
+              transition={{ ease: "easeOut", duration: 0.5 }}
+            >
+              {/* Shimmer Light passing across bar */}
+              <div className="absolute inset-0 bg-white/20 animate-pulse rounded-full"></div>
+            </motion.div>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-gray-500 font-mono pt-1">
+            <span>Status: Assembly Active</span>
+            <span className="text-emerald-400 font-semibold">ETA: Ready Soon</span>
+          </div>
+        </div>
+
+        {/* Terminal Log Console Depiction */}
+        <div className="w-full max-w-xl bg-[#050505] border border-[#222] rounded-xl p-3.5 text-left font-mono text-[11px] text-gray-400 space-y-1.5 shadow-inner">
+          <div className="flex items-center justify-between border-b border-[#1a1a1a] pb-1.5 mb-2 text-gray-500 text-[10px]">
+            <span className="flex items-center gap-1.5 text-amber-500">
+              <Terminal className="w-3 h-3" />
+              BUILD_LOG // AWESOME_RAY_ v3.4
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              LIVE PIPELINE
+            </span>
+          </div>
+
+          {logs.map((log, index) => (
+            <p key={index} className={`truncate ${index === 0 ? "text-amber-300 font-semibold" : "text-gray-500"}`}>
+              {log}
+            </p>
+          ))}
+        </div>
+
+        {/* Interactive Action Button */}
+        <div className="pt-2">
           <button
-            key={i}
-            onClick={() => handleSendMessage(p.prompt)}
-            className="px-2.5 py-1 rounded bg-[#151515] hover:bg-[#1a1a1a] border border-[#222] text-gray-300 font-semibold shadow-sm cursor-pointer transition-colors"
-            id={`chat-preset-${i}`}
+            onClick={handlePingCrew}
+            disabled={pinged}
+            className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-500 text-white text-xs font-bold font-mono tracking-wide flex items-center gap-2 cursor-pointer transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)] disabled:opacity-50"
           >
-            {p.label}
+            {pinged ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-white animate-bounce" />
+                Priority Speed Boost Applied!
+              </>
+            ) : (
+              <>
+                <Zap className="w-4 h-4 text-yellow-200 fill-yellow-200" />
+                Nudge Construction Crew
+              </>
+            )}
           </button>
-        ))}
+        </div>
+
       </div>
 
-      {/* Inputs box */}
-      <div className="p-4 border-t border-[#1a1a1a] flex gap-2">
-        <input
-          type="text"
-          placeholder="Ask Awesome Ray a diagnostic question..."
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSendMessage(inputValue);
-          }}
-          disabled={loading}
-          className="flex-1 px-4 py-2.5 border border-[#222] rounded-xl bg-[#111] text-gray-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-amber-500 disabled:bg-[#151515] font-medium"
-          id="chat-text-input"
-        />
-        <button
-          onClick={() => handleSendMessage(inputValue)}
-          disabled={loading || !inputValue.trim()}
-          className="px-4 bg-amber-600 border border-transparent text-white font-semibold rounded-xl text-xs hover:bg-amber-500 flex items-center justify-center cursor-pointer transition-all disabled:bg-[#111] disabled:text-gray-600 disabled:cursor-not-allowed shadow-[0_0_8px_rgba(245,158,11,0.25)]"
-          id="send-chat-btn"
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </div>
+      {/* Animated Bottom Caution Banner */}
+      <div className="h-3.5 bg-[repeating-linear-gradient(-45deg,#eab308,#eab308_15px,#000_15px,#000_30px)] w-full opacity-90 shadow-md"></div>
     </div>
   );
 }
+
 
