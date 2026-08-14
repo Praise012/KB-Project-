@@ -378,7 +378,7 @@ export default function AdminPanel({
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">
-                USERNAME (e.g. admin)
+                USERNAME
               </label>
               <input
                 type="text"
@@ -393,7 +393,7 @@ export default function AdminPanel({
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">
-                PASSWORD (e.g. sunculture)
+                PASSWORD
               </label>
               <input
                 type="password"
@@ -420,13 +420,6 @@ export default function AdminPanel({
               🔓 Authenticate Login
             </button>
           </form>
-
-          <div className="bg-[#111] border border-[#1b1b1b] p-3.5 rounded-xl text-center">
-            <p className="text-[11px] text-gray-500">
-              💡 First-time access? Authenticate with the default admin login:<br />
-              <strong>Username:</strong> <code className="text-amber-500">admin</code> &nbsp;|&nbsp; <strong>Password:</strong> <code className="text-amber-500">sunculture</code>
-            </p>
-          </div>
         </motion.div>
       </div>
     );
