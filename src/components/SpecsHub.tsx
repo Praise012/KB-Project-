@@ -101,12 +101,20 @@ export default function SpecsHub({
   };
 
   // Index protection for dynamically changed datasets
-  const safeCategoryIdx = selectedExtraCategoryIdx < extraItems.length ? selectedExtraCategoryIdx : 0;
+  const safeCategoryIdx = (selectedExtraCategoryIdx >= 0 && selectedExtraCategoryIdx < extraItems.length)
+    ? selectedExtraCategoryIdx
+    : 0;
   const currentExtraCategory = extraItems[safeCategoryIdx];
 
   // Search filter across category groupings
   const getSearchFilteredExtraItems = () => {
     if (!extraSearchTerm.trim()) {
+      if (selectedExtraCategoryIdx === -1) {
+        return extraItems.map((cat) => ({
+          categoryName: cat.name,
+          items: cat.items,
+        }));
+      }
       return [{
         categoryName: currentExtraCategory?.name || "Accessories",
         items: currentExtraCategory?.items || []
@@ -117,8 +125,11 @@ export default function SpecsHub({
     extraItems.forEach((cat) => {
       const matched = cat.items.filter(
         (item: any) =>
-          item.productCode.toLowerCase().includes(query) ||
-          item.description.toLowerCase().includes(query)
+          item.productCode?.toLowerCase().includes(query) ||
+          item.description?.toLowerCase().includes(query) ||
+          item.price?.toLowerCase().includes(query) ||
+          item.unitPrice?.toLowerCase().includes(query) ||
+          item.category?.toLowerCase().includes(query)
       );
       if (matched.length > 0) {
         results.push({
@@ -326,18 +337,34 @@ export default function SpecsHub({
 
         {/* Category Tabs / Subdivisions (visible only if not searching) */}
         {!extraSearchTerm && (
-          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-neutral-800" id="extra-categories-tabs">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-neutral-800" id="extra-categories-tabs">
+            <button
+              onClick={() => setSelectedExtraCategoryIdx(-1)}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                selectedExtraCategoryIdx === -1
+                  ? "bg-[#181818] border-amber-500/40 text-amber-400 font-semibold shadow-md"
+                  : "bg-transparent border-[#1f1f1f] text-gray-400 hover:text-white hover:bg-[#111]"
+              }`}
+            >
+              <span>All Items</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#111] text-gray-400 font-mono border border-[#222]">
+                {extraItems.reduce((acc, c) => acc + c.items.length, 0)}
+              </span>
+            </button>
             {extraItems.map((cat, cIdx) => (
               <button
                 key={cat.name}
                 onClick={() => setSelectedExtraCategoryIdx(cIdx)}
-                className={`px-4 py-2.5 rounded-xl border text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
-                  safeCategoryIdx === cIdx
-                    ? "bg-[#151515] border-[#222] text-white font-semibold shadow-md"
-                    : "bg-transparent border-transparent text-gray-400 hover:text-white hover:bg-[#111]"
+                className={`px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedExtraCategoryIdx === cIdx
+                    ? "bg-[#181818] border-amber-500/40 text-amber-400 font-semibold shadow-md"
+                    : "bg-transparent border-[#1f1f1f] text-gray-400 hover:text-white hover:bg-[#111]"
                 }`}
               >
-                {cat.name}
+                <span>{cat.name}</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#111] text-amber-500/80 font-mono border border-[#222]">
+                  {cat.items.length}
+                </span>
               </button>
             ))}
           </div>
@@ -345,43 +372,78 @@ export default function SpecsHub({
 
         {/* Spare parts Price catalog table */}
         <div className="border border-[#1a1a1a] rounded-xl overflow-hidden bg-[#111]/20" id="extra-items-table">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-[#1a1a1a] bg-[#111]/40 text-[#555] text-[10px] font-mono tracking-widest uppercase">
-                <th className="p-4 font-bold w-1/4">PRODUCT CODE</th>
-                <th className="p-4 font-bold w-1/2">DESCRIPTION</th>
-                <th className="p-4 font-bold text-right w-1/4">PRICE</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#151515]/60">
-              {getSearchFilteredExtraItems().map((catGroup) => (
-                <Fragment key={catGroup.categoryName}>
-                  {extraSearchTerm && (
-                    <tr className="bg-[#111]/40">
-                      <td colSpan={3} className="px-4 py-2 text-[10px] font-mono font-bold text-amber-500 uppercase tracking-widest">
-                        Category: {catGroup.categoryName}
-                      </td>
-                    </tr>
-                  )}
-                  {catGroup.items.length > 0 ? (
-                    catGroup.items.map((item: any, itemIdx: number) => (
-                      <tr key={itemIdx} className="hover:bg-[#111]/20 transition-colors">
-                        <td className="p-4 font-mono text-[11px] text-amber-500/90 break-all">{item.productCode}</td>
-                        <td className="p-4 text-gray-300 leading-normal">{item.description}</td>
-                        <td className="p-4 text-right font-mono text-white font-bold">{item.price}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse min-w-[760px]">
+              <thead>
+                <tr className="border-b border-[#1a1a1a] bg-[#111]/60 text-[#666] text-[10px] font-mono tracking-widest uppercase">
+                  <th className="py-3 px-4 font-bold w-[22%]">PRODUCT CODE</th>
+                  <th className="py-3 px-4 font-bold w-[38%]">DESCRIPTION</th>
+                  <th className="py-3 px-3 font-bold text-right w-[12%]">UNIT PRICE</th>
+                  <th className="py-3 px-3 font-bold text-right w-[10%]">VAT AMT</th>
+                  <th className="py-3 px-4 font-bold text-right w-[12%]">TOTAL (KES)</th>
+                  <th className="py-3 px-3 font-bold text-center w-[6%]">TRANS.</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#151515]/70">
+                {getSearchFilteredExtraItems().map((catGroup) => (
+                  <Fragment key={catGroup.categoryName}>
+                    {(extraSearchTerm || selectedExtraCategoryIdx === -1) && (
+                      <tr className="bg-[#141414] border-y border-[#222]">
+                        <td colSpan={6} className="px-4 py-2 text-[10px] font-mono font-bold text-amber-500 uppercase tracking-widest">
+                          <div className="flex items-center justify-between">
+                            <span>{catGroup.categoryName}</span>
+                            <span className="text-gray-400 text-[10px] font-normal lowercase">({catGroup.items.length} items)</span>
+                          </div>
+                        </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={3} className="p-4 text-center text-xs text-gray-500 italic text-gray-500">
-                        No accessories match your filters in this category.
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+                    )}
+                    {catGroup.items.length > 0 ? (
+                      catGroup.items.map((item: any, itemIdx: number) => (
+                        <tr key={itemIdx} className="hover:bg-[#161616] transition-colors">
+                          <td className="py-3 px-4 font-mono text-[11px] text-amber-500/90 break-all select-all font-medium">
+                            {item.productCode}
+                          </td>
+                          <td className="py-3 px-4 text-gray-200 leading-normal">
+                            {item.description}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono text-gray-400 whitespace-nowrap">
+                            {item.unitPrice ? item.unitPrice : "-"}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono text-gray-500 whitespace-nowrap">
+                            {item.vatAmt ? item.vatAmt : "-"}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-white font-bold whitespace-nowrap">
+                            <span className="text-amber-400 font-semibold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                              {item.price}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            {item.transportCost === "YES" ? (
+                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-400 border border-amber-900/40" title="Transport cost charged">
+                                YES
+                              </span>
+                            ) : item.transportCost === "NO" ? (
+                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-neutral-900 text-gray-500 border border-[#222]" title="No transport charge">
+                                NO
+                              </span>
+                            ) : (
+                              <span className="text-gray-600">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="p-4 text-center text-xs text-gray-500 italic">
+                          No accessories match your filters in this category.
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

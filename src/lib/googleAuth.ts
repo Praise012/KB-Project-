@@ -1,5 +1,6 @@
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from "firebase/auth";
 import { app } from "./firebase";
+import { SPARE_PARTS_EXTRA_ITEMS } from "../data/sparePartsData";
 
 export const auth = getAuth(app);
 
@@ -144,13 +145,32 @@ function parseSpreadsheetRows(rows: string[][]): any[] {
     let itemCode = "";
     let description = "";
     let price = "";
+    let unitPrice = "";
+    let vatAmt = "";
+    let transportCost = "";
     let category = currentCategory;
 
-    if (row.length >= 4) {
+    // Skip spreadsheet table header rows
+    if (firstCell.toLowerCase().includes("category") || firstCell.toLowerCase().includes("product") || secondCell.toLowerCase().includes("item code")) {
+      continue;
+    }
+
+    if (row.length >= 7 && (row[3]?.trim().toUpperCase() === "KES" || cleanRow.some(c => c.toUpperCase() === "KES"))) {
+      // Format matching SunCulture Pricing Sheet:
+      // [Product Category, Item Code, Item Name, Currency, UNIT PRICE, VAT AMT, Total Amount, Charge Transport Cost?]
+      category = firstCell || currentCategory;
+      itemCode = secondCell;
+      description = thirdCell;
+      unitPrice = row[4] ? row[4].trim() : "";
+      vatAmt = row[5] ? row[5].trim() : "";
+      const rawTotal = row[6] ? row[6].trim().replace(/^KES\s*/i, "") : "";
+      price = rawTotal ? `KES ${rawTotal}` : "Contact Sales";
+      transportCost = row[7] ? row[7].trim() : "";
+    } else if (row.length >= 4) {
       // Structure: [Category, Code, Description, Price]
       // We can detect if firstCell doesn't look like an item code but second cell does.
-      const isFirstCellCode = /^[A-Z0-9_-]{3,25}$/i.test(firstCell);
-      const isSecondCellCode = /^[A-Z0-9_-]{3,25}$/i.test(secondCell);
+      const isFirstCellCode = /^[A-Z0-9_-]{3,35}$/i.test(firstCell);
+      const isSecondCellCode = /^[A-Z0-9_-]{3,35}$/i.test(secondCell);
 
       if (!isFirstCellCode && isSecondCellCode) {
         category = firstCell || currentCategory;
@@ -188,6 +208,9 @@ function parseSpreadsheetRows(rows: string[][]): any[] {
       productCode: itemCode || "N/A",
       description: description,
       price: price || "Contact Sales",
+      unitPrice: unitPrice || undefined,
+      vatAmt: vatAmt || undefined,
+      transportCost: transportCost || undefined,
     });
 
     currentCategory = category;
@@ -199,54 +222,5 @@ function parseSpreadsheetRows(rows: string[][]): any[] {
   }));
 }
 
-// SunCulture typical fallback Extra Items Data (if not connected or spreadsheet fails to fetch)
-export const FALLBACK_EXTRA_ITEMS = [
-  {
-    name: "Drip Irrigation",
-    items: [
-      { productCode: "DD-C-16", description: "Drip to Drip - Connector - 16mm - 10 Pieces Pack", price: "KES 150" },
-      { productCode: "DT-30-16-1000", description: "Drip Tape - 30cm - 16mm - 1000M Large Roll", price: "KES 8,500" },
-      { productCode: "DT-SC-16", description: "Drip Start Connector - 16mm with Rubber - 10 Pieces", price: "KES 200" },
-      { productCode: "DT-EC-16", description: "Drip End Cap - 16mm - 10 Pieces Pack", price: "KES 120" },
-      { productCode: "DT-JOIN-16", description: "Drip Tape Joiner - 16mm Pack of 10", price: "KES 180" }
-    ]
-  },
-  {
-    name: "Pipes & Fittings",
-    items: [
-      { productCode: "HDPE-10-25-50", description: "HDPE Pipe - PN10 - 25mm Class B - 50 Meters", price: "KES 4,500" },
-      { productCode: "HDPE-10-25-100", description: "HDPE Pipe - PN10 - 25mm Class B - 100 Meters", price: "KES 9,000" },
-      { productCode: "HDPE-10-40-50", description: "HDPE Pipe - PN10 - 40mm Class B - 50 Meters", price: "KES 6,200" },
-      { productCode: "PPR-25-ELBOW", description: "PPR Elbow - 25mm Heavy Duty Coupling", price: "KES 85" },
-      { productCode: "PPR-25-VALVE", description: "PPR Ball Valve - 25mm Premium Brass-Threaded", price: "KES 450" },
-      { productCode: "HDPE-COUP-25", description: "HDPE Equal Coupling - 25mm Joint", price: "KES 195" }
-    ]
-  },
-  {
-    name: "Sprinkler Systems",
-    items: [
-      { productCode: "SP-IMP-05", description: "Impact Sprinkler - 1/2 Inch Brass Nozzle 360° Rotator", price: "KES 850" },
-      { productCode: "SP-STAND-12", description: "Sprinkler Stand - 1/2 Inch Galvanized Steel Tripod", price: "KES 1,200" },
-      { productCode: "SP-PL-05", description: "Plastic Micro Sprinkler Peg with 5M Micro Tube Set", price: "KES 250" },
-      { productCode: "SP-RAIN-GUN", description: "SunCulture Rain Gun Sprinkler - High Pressure", price: "KES 6,800" }
-    ]
-  },
-  {
-    name: "Electrical & Solar Acc.",
-    items: [
-      { productCode: "EC-3-2.5-50", description: "Solar Pump Electric Cable - 50M - 3 Core - 2.5mm^2", price: "KES 5,500" },
-      { productCode: "EC-2-0.5-50", description: "Float/Dry Run Probe Cable - 2 Core - 0.5mm^2 - 50M", price: "KES 1,800" },
-      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 Extension Cable Male/Female Pair (5 Meters)", price: "KES 600" },
-      { productCode: "FUSE-CSB-40A", description: "Automotive MIDI High-Current Inline Fuse - 40A", price: "KES 350" }
-    ]
-  },
-  {
-    name: "Tools & Safety",
-    items: [
-      { productCode: "TOOL-DMM-01", description: "Digital Multimeter - Phase Resistance & Voltage Tester", price: "KES 2,400" },
-      { productCode: "TOOL-TAPE-02", description: "Waterproof self-amalgamating vulcanized rubber tape", price: "KES 450" },
-      { productCode: "TOOL-GLOVE-01", description: "Heavy Leather Safety Rigging Work Gloves", price: "KES 300" },
-      { productCode: "TOOL-HACKSAW", description: "Hacksaw Frame with 12 Inch Bi-Metal Blade", price: "KES 650" }
-    ]
-  }
-];
+// SunCulture official fallback Extra Items Data (Spare Parts, Irrigation, High Value, Refurb)
+export const FALLBACK_EXTRA_ITEMS = SPARE_PARTS_EXTRA_ITEMS;

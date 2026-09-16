@@ -60,3 +60,20 @@ export interface UserCredential {
   createdAt: string;
 }
 
+export interface SparePartItem {
+  productCode: string;
+  description: string;
+  category?: string;
+  currency?: string;
+  unitPrice?: string;
+  vatAmt?: string;
+  price: string;
+  totalAmount?: number | string;
+  transportCost?: "YES" | "NO" | string;
+}
+
+export interface SparePartCategory {
+  name: string;
+  items: SparePartItem[];
+}
+
