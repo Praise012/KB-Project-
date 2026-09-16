@@ -94,7 +94,7 @@ export async function seedInitialDatabaseIfEmpty() {
         return;
       }
 
-      const shouldSeed = !snap.exists() || (cfg.id === "kits" && (!snap.data()?.items || snap.data()?.items.length < KITS_DATA.length));
+      const shouldSeed = !snap.exists() || (cfg.id === "kits" && (!snap.data()?.items || snap.data()?.items.length < KITS_DATA.length || !snap.data()?.items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX")));
 
       if (shouldSeed) {
         try {

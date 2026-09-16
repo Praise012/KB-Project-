@@ -29,7 +29,6 @@ import {
   Activity,
   Layers,
   ShieldCheck,
-  FileText,
   Search,
   Radio,
   Download,
@@ -41,7 +40,8 @@ import {
   X,
   Zap,
   Wrench,
-  Terminal
+  Terminal,
+  Lock
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -49,7 +49,18 @@ import { motion, AnimatePresence } from "motion/react";
 const loadInitialData = <T,>(key: string, defaultValue: T): T => {
   try {
     const val = localStorage.getItem(key);
-    if (val) return JSON.parse(val);
+    if (val) {
+      const parsed = JSON.parse(val);
+      if (key === "sunculture_custom_kits" && Array.isArray(parsed)) {
+        const hasSurfaceMax = parsed.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX");
+        const refurb = parsed.find((k: any) => k.name === "Refurb CSD+RM2");
+        if (!hasSurfaceMax || (refurb && refurb.items?.length !== 11)) {
+          localStorage.setItem(key, JSON.stringify(defaultValue));
+          return defaultValue;
+        }
+      }
+      return parsed;
+    }
   } catch (e) {
     console.error("Credentials database load error for ", key, e);
   }
@@ -78,7 +89,7 @@ export default function App() {
   }, [theme]);
 
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "specs" | "faqs" | "leds" | "wizard" | "copilot" | "maintenance" | "manual"
+    "dashboard" | "specs" | "faqs" | "leds" | "wizard" | "copilot" | "maintenance" | "portal"
   >("dashboard");
 
   const [timeDisplayMode, setTimeDisplayMode] = useState<"date" | "time">("date");
@@ -245,11 +256,27 @@ export default function App() {
     { id: "wizard", label: "Diagnostic Wizard", icon: Wrench },
     { id: "copilot", label: "Awesome Ray", icon: Terminal },
     { id: "maintenance", label: "Resolution Expectations", icon: ShieldCheck },
-    { id: "manual", label: "Raw Manual", icon: FileText },
   ] as const;
 
   return (
     <div className={`min-h-screen bg-[#050505] font-sans flex flex-col md:flex-row text-gray-300 antialiased selection:bg-amber-950/40 selection:text-amber-200 ${theme === "light" ? "light" : "dark"}`} id="sunculture-app">
+      {/* Mobile floating bottom-left padlock without clarifications */}
+      <button
+        onClick={() => {
+          setActiveTab("portal");
+          setMobileMenuOpen(false);
+        }}
+        className={`md:hidden fixed bottom-4 left-4 z-40 p-2.5 rounded-xl border transition-all cursor-pointer shadow-xl ${
+          activeTab === "portal"
+            ? "bg-[#181818] border-amber-500/50 text-amber-400"
+            : "bg-[#0d0d0d]/90 backdrop-blur-md border-[#222] text-[#555] hover:text-amber-400"
+        }`}
+        id="padlock-mobile-portal-btn"
+        aria-label="Padlock"
+      >
+        <Lock className="w-4 h-4" />
+      </button>
+
       {/* Sidebar Navigation */}
       <aside className="sticky top-0 bg-[#0a0a0a] text-gray-450 w-full md:w-64 max-h-screen md:h-screen flex flex-col justify-between shrink-0 border-r border-[#1a1a1a] shadow-2xl z-30">
         <div className="flex flex-col flex-1 overflow-y-auto">
@@ -300,6 +327,25 @@ export default function App() {
                 </button>
               );
             })}
+
+            {/* Mobile menu bottom padlock without clarifications */}
+            <div className="pt-2 border-t border-[#1a1a1a] flex items-center justify-start md:hidden">
+              <button
+                onClick={() => {
+                  setActiveTab("portal");
+                  setMobileMenuOpen(false);
+                }}
+                className={`p-2 rounded-lg transition-all cursor-pointer ${
+                  activeTab === "portal"
+                    ? "bg-[#181818] border border-amber-500/50 text-amber-400"
+                    : "text-[#555] hover:text-amber-500"
+                }`}
+                id="padlock-mobile-menu-btn"
+                aria-label="Padlock"
+              >
+                <Lock className="w-4 h-4" />
+              </button>
+            </div>
           </nav>
         </div>
 
@@ -328,6 +374,25 @@ export default function App() {
                 : "Active Cloud Sync. Telematics and smart AI advisors sync to central servers."}
             </p>
           </div>
+
+          {/* Bottom left padlock without clarifications */}
+          <div className="pt-2 border-t border-[#141414] flex items-center justify-start">
+            <button
+              onClick={() => {
+                setActiveTab("portal");
+                setMobileMenuOpen(false);
+              }}
+              className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+                activeTab === "portal"
+                  ? "bg-[#181818] border-amber-500/50 text-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
+                  : "bg-transparent border-transparent text-[#444] hover:text-amber-500 hover:bg-[#121212] hover:border-[#222]"
+              }`}
+              id="padlock-portal-btn"
+              aria-label="Padlock"
+            >
+              <Lock className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -343,7 +408,7 @@ export default function App() {
               {activeTab === "wizard" && "Interactive Trouble Shooter & LED Decoder"}
               {activeTab === "copilot" && "Awesome Ray Diagnostic AI"}
               {activeTab === "maintenance" && "Aftersales Response & Expectations"}
-              {activeTab === "manual" && "Technical Source Handbook & Technician Portal"}
+              {activeTab === "portal" && "Portal Check-in"}
             </h2>
           </div>
 
@@ -667,24 +732,18 @@ export default function App() {
               </motion.div>
             )}
 
-            {/* Raw manual source view & Technician Login Portal */}
-            {activeTab === "manual" && (
+            {/* Portal Check-in View */}
+            {activeTab === "portal" && (
               <motion.div
-                key="manual"
+                key="portal"
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                className="space-y-8"
-                id="view-manual"
+                className="space-y-6"
+                id="view-portal"
               >
-                {/* Header for Raw Manual */}
-                <div className="bg-[#0d0d0d] p-5 rounded-2xl border border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-base font-serif font-medium text-white">Consolidated System Manual (Markdown)</h3>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Literal structured text matching the exact troubleshooting template rules, perfect for off-grid reading materials.
-                    </p>
-                  </div>
+                {/* Download .md manual button */}
+                <div className="flex justify-end">
                   <button
                     onClick={downloadManualMd}
                     className="px-4 py-2 bg-[#151515] border border-[#222] text-amber-500 font-bold rounded-xl text-xs hover:bg-[#1a1a1a] flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -695,16 +754,8 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Centerpiece: Technician Authentication & System Portal */}
-                <div className="max-w-4xl mx-auto space-y-4 my-6" id="centered-technician-portal">
-                  <div className="flex items-center justify-center gap-3 text-center">
-                    <div className="h-px bg-[#222] flex-1"></div>
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-500 bg-[#111] px-4 py-1.5 rounded-full border border-amber-500/30 flex items-center gap-2">
-                      <span>🔑</span> TECHNICIAN PORTAL & SYSTEM AUTHENTICATION
-                    </span>
-                    <div className="h-px bg-[#222] flex-1"></div>
-                  </div>
-
+                {/* Centerpiece: Portal Check-In & Administration */}
+                <div className="max-w-4xl mx-auto" id="centered-portal">
                   <AdminPanel
                     currentUser={currentUser}
                     setCurrentUser={setCurrentUser}
@@ -715,11 +766,6 @@ export default function App() {
                     kitsState={kitsState}
                     slaState={slaState}
                   />
-                </div>
-
-                {/* Markdown Handbook display */}
-                <div className="bg-[#080808] text-gray-400 p-6 rounded-2xl font-mono text-xs border border-[#1a1a1a] leading-relaxed overflow-x-auto whitespace-pre">
-                  {RAW_MARKDOWN_CONTENT}
                 </div>
               </motion.div>
             )}

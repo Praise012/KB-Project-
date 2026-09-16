@@ -1,7 +1,7 @@
-import { useState, useEffect, Fragment } from "react";
+import { useState, Fragment } from "react";
 import { PUMP_DATA, BATTERY_DATA, CONTROLLER_DATA, KITS_DATA } from "../data/kbData";
-import { Cpu, BatteryCharging, Waves, Info, Search, Layers, Tag, RefreshCw, LogOut, Sparkles } from "lucide-react";
-import { initAuth, googleSignIn, googleSignOut, fetchSpreadsheetData, FALLBACK_EXTRA_ITEMS } from "../lib/googleAuth";
+import { Cpu, BatteryCharging, Waves, Info, Search, Layers, Tag } from "lucide-react";
+import { SPARE_PARTS_EXTRA_ITEMS } from "../data/sparePartsData";
 
 interface SpecsHubProps {
   pumpData?: typeof PUMP_DATA;
@@ -21,84 +21,9 @@ export default function SpecsHub({
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
 
   // Extra spare parts & prices states
-  const [extraItems, setExtraItems] = useState(FALLBACK_EXTRA_ITEMS);
+  const extraItems = SPARE_PARTS_EXTRA_ITEMS;
   const [selectedExtraCategoryIdx, setSelectedExtraCategoryIdx] = useState(0);
   const [extraSearchTerm, setExtraSearchTerm] = useState("");
-  const [user, setUser] = useState<any>(null);
-  const [accessToken, setAccessToken] = useState("");
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [syncSuccess, setSyncSuccess] = useState(false);
-
-  // Pull live values from Google Sheets spreadsheet
-  const pullLivePrices = async (token: string) => {
-    setIsSyncing(true);
-    setSyncError(null);
-    setSyncSuccess(false);
-    try {
-      const data = await fetchSpreadsheetData(token);
-      if (data && data.length > 0) {
-        setExtraItems(data);
-        setSyncSuccess(true);
-      } else {
-        setSyncError("Spreadsheet retrieved, but no valid category subdivisions were identified.");
-      }
-    } catch (err: any) {
-      console.error("Live sync failure:", err);
-      setSyncError(err.message || "Failed to load dynamic prices from SunCulture spreadsheet.");
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  // Setup Firebase Auth State Listener
-  useEffect(() => {
-    const unsubscribe = initAuth(
-      (u, token) => {
-        setUser(u);
-        setAccessToken(token);
-        pullLivePrices(token);
-      },
-      () => {
-        setUser(null);
-        setAccessToken("");
-      }
-    );
-    return () => {
-      if (unsubscribe) unsubscribe();
-    };
-  }, []);
-
-  // Handle Sign-In with Google
-  const handleLogin = async () => {
-    setSyncError(null);
-    setSyncSuccess(false);
-    try {
-      const result = await googleSignIn();
-      if (result) {
-        setUser(result.user);
-        setAccessToken(result.accessToken);
-        await pullLivePrices(result.accessToken);
-      }
-    } catch (err: any) {
-      console.error("Auth popup error:", err);
-      setSyncError("Authentication aborted or failed: " + (err.message || "Please try again."));
-    }
-  };
-
-  // Handle Disconnect
-  const handleSignOut = async () => {
-    try {
-      await googleSignOut();
-      setUser(null);
-      setAccessToken("");
-      setExtraItems(FALLBACK_EXTRA_ITEMS);
-      setSyncSuccess(false);
-      setSyncError(null);
-    } catch (err) {
-      console.error("Sign-out failure:", err);
-    }
-  };
 
   // Index protection for dynamically changed datasets
   const safeCategoryIdx = (selectedExtraCategoryIdx >= 0 && selectedExtraCategoryIdx < extraItems.length)
@@ -205,27 +130,33 @@ export default function SpecsHub({
           {/* Kit items table panel */}
           <div className="lg:col-span-8 bg-[#111]/40 border border-[#1a1a1a] p-4.5 rounded-xl space-y-3">
             <div className="flex justify-between items-center border-b border-[#151515] pb-2.5">
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider font-mono">
-                PACKING LIST: {kitsData[selectedKitIdx]?.name.toUpperCase() || "KIT_NAME"}
+              <span className="text-xs font-bold text-white tracking-wide font-sans">
+                Class: <span className="font-semibold text-amber-500">{kitsData[selectedKitIdx]?.name || "KIT_NAME"}</span>
               </span>
-              <span className="text-xs text-amber-550 font-medium font-mono">BOM Official Ref</span>
+              <span className="text-[11px] text-gray-400 font-medium font-mono bg-[#161616] px-2.5 py-1 rounded-md border border-[#222]">
+                {kitsData[selectedKitIdx]?.items.length || 0} Components
+              </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#1a1a1a] text-[#555] text-[10px] font-mono tracking-widest uppercase">
-                    <th className="pb-2 font-bold w-1/4">PRODUCT CODE</th>
-                    <th className="pb-2 font-bold w-2/3">DESCRIPTION</th>
-                    <th className="pb-2 font-bold text-right">QTY</th>
+                  <tr className="border-b border-[#1a1a1a] text-[#888] text-[10px] font-mono tracking-wider uppercase bg-[#141414]/50">
+                    <th className="py-2.5 px-2 font-bold w-8 text-center">#</th>
+                    <th className="py-2.5 px-3 font-bold w-1/4">ITEM</th>
+                    <th className="py-2.5 px-3 font-bold">DESCRIPTION</th>
+                    <th className="py-2.5 px-2 font-bold w-20 text-center">HS CODE</th>
+                    <th className="py-2.5 px-3 font-bold text-right w-20">QUANTITY</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#151515]/60">
                   {kitsData[selectedKitIdx]?.items.map((item, iIdx) => (
-                    <tr key={iIdx} className="hover:bg-[#111]/20 transition-colors">
-                      <td className="py-2.5 font-mono text-[11px] text-amber-500/90 break-all pr-2">{item.productCode}</td>
-                      <td className="py-2.5 text-gray-300 leading-normal">{item.description}</td>
-                      <td className="py-2.5 text-right font-mono text-white font-bold">{item.quantity}</td>
+                    <tr key={iIdx} className="hover:bg-[#111]/40 transition-colors">
+                      <td className="py-2.5 px-2 font-mono text-[11px] text-gray-500 text-center">{iIdx + 1}</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-amber-500/90 break-words font-medium">{item.productCode}</td>
+                      <td className="py-2.5 px-3 text-gray-300 leading-normal">{item.description}</td>
+                      <td className="py-2.5 px-2 text-center font-mono text-[11px] text-gray-500">{item.hsCode || "—"}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-white font-bold">{item.quantity}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,81 +190,6 @@ export default function SpecsHub({
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-500" />
           </div>
         </div>
-
-        {/* Google Sync Control Banner */}
-        <div id="google-sync-banner">
-          {!user ? (
-            <div className="bg-[#111]/40 border border-[#1a1a1a] p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-                  Google Sheets Price Sync Available
-                </h4>
-                <p className="text-[11px] text-gray-400">
-                  Connect your Google account to automatically sync and pull dynamic prices from Sunculture Google Sheets.
-                </p>
-              </div>
-              <button
-                onClick={handleLogin}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-gray-100 text-gray-900 rounded-xl font-semibold text-xs border border-gray-300 transition-colors cursor-pointer shrink-0 font-sans shadow-sm"
-                id="google-signin-btn"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                </svg>
-                <span>Sign in with Google</span>
-              </button>
-            </div>
-          ) : (
-            <div className="bg-[#111]/40 border border-emerald-950/40 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  Connected to SunCulture Sheets
-                </h4>
-                <p className="text-[11px] text-gray-400">
-                  Syncing live prices. Active account: <span className="text-emerald-300 font-medium font-mono">{user.email}</span>
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => pullLivePrices(accessToken)}
-                  disabled={isSyncing}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[#151515] hover:bg-[#202020] border border-[#222] text-gray-300 hover:text-white rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
-                  id="google-sync-btn"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-amber-500" : ""}`} />
-                  {isSyncing ? "Syncing..." : "Sync Prices"}
-                </button>
-                <button
-                  onClick={handleSignOut}
-                  className="flex items-center gap-1.5 px-2 py-2 text-gray-500 hover:text-red-400 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
-                  title="Disconnect account"
-                  id="google-signout-btn"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Notification Statuses */}
-        {syncError && (
-          <div className="p-3 rounded-xl bg-red-950/20 border border-red-900/30 text-red-400 text-xs flex items-center gap-2 font-sans" id="sync-error">
-            <span className="font-mono font-bold uppercase text-[9px] px-1.5 py-0.5 rounded bg-red-950 border border-red-900 shrink-0">Error</span>
-            <span>{syncError}</span>
-          </div>
-        )}
-        {syncSuccess && (
-          <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-900/30 text-emerald-400 text-xs flex items-center gap-2 font-sans" id="sync-success">
-            <span className="font-mono font-bold uppercase text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-900 shrink-0">Success</span>
-            <span>Active accessory categories and item prices successfully loaded from SunCulture Google Sheet!</span>
-          </div>
-        )}
 
         {/* Category Tabs / Subdivisions (visible only if not searching) */}
         {!extraSearchTerm && (

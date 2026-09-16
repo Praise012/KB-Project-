@@ -369,9 +369,9 @@ export default function AdminPanel({
             <div className="w-16 h-16 bg-[#1a1a1a] rounded-full border border-[#222] text-2xl flex items-center justify-center mx-auto shadow-lg select-none">
               🔒
             </div>
-            <h3 className="text-xl font-serif font-medium text-white">Technician Portal Check-In</h3>
+            <h3 className="text-xl font-serif font-medium text-white">Portal Check-in</h3>
             <p className="text-xs text-gray-500 max-w-xs mx-auto">
-              Verify your registered field-engineer or manager account to customize specifications, LED behaviors, and SLA targets.
+              Verify your account below
             </p>
           </div>
 

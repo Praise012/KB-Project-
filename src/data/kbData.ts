@@ -36,6 +36,7 @@ export interface KitItem {
   productCode: string;
   description: string;
   quantity: number | string;
+  hsCode?: string;
 }
 
 export interface MaterialsKit {
@@ -920,6 +921,90 @@ export const SLA_DATA: SLAItem[] = [
 
 export const KITS_DATA: MaterialsKit[] = [
   {
+    name: "Refurb CSD+RM2",
+    items: [
+      { productCode: "R-RM2S-SP-NC-24-70-1150-50-3-2.5", description: "REFURBISHED RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 24V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", hsCode: "", quantity: 1 },
+      { productCode: "R-GD32-CSD-SC-36", description: "REFURBISHED SURFACE CLIMATESMART DIRECT - SURFACE PUMP SOLAR CONTROLLER - 36V", hsCode: "", quantity: 1 },
+      { productCode: "R-SM-M-330-36", description: "REFURBISHED SOLAR MODULE MONOCRYSTALLINE 330W", hsCode: "", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", hsCode: "", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", hsCode: "", quantity: 1 },
+      { productCode: "R-ST-90", description: "REFURBISHED STILLING TUBE - RAINMAKER2", hsCode: "", quantity: 1 },
+      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", hsCode: "", quantity: 1 },
+      { productCode: "R-MC4-M/F-EC-2.5-5", description: "REFURBISHED MC4 MALE/FEMALE EXTENSION CABLE-Pair", hsCode: "", quantity: 1 },
+      { productCode: "R-EC-2-0.5-50", description: "REFURBISHED ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", hsCode: "", quantity: 1 },
+      { productCode: "financing component", description: "financing component", hsCode: "", quantity: 1 },
+      { productCode: "R-RM2-CSD-HU-25", description: "REFURBISHED RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", hsCode: "", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSD2 + RM2CK (7.5)",
+    items: [
+      { productCode: "CSD2-SC-48", description: "CLIMATESMART DIRECT 2 - SOLAR CONTROLLER - 48V", hsCode: "", quantity: 1 },
+      { productCode: "SM-M-360-27", description: "STANDARD SOLAR MODULE MONOCRYSTALLINE 360W 27V", hsCode: "", quantity: 2 },
+      { productCode: "Insurance Income", description: "Insurance Income", hsCode: "", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", hsCode: "", quantity: 2 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", hsCode: "", quantity: 1 },
+      { productCode: "financing component", description: "financing component", hsCode: "", quantity: 1 },
+      { productCode: "RM2CK-CSD-HU-40", description: "RAINMAKER2CK - CLIMATESMART DIRECT- HEAD UNIT - 40MM", hsCode: "", quantity: 1 },
+      { productCode: "RM2CK-FM1-MAX-4TSSC-7.5-34-48-500", description: "MAX RM2C KUBWA FM1- NO CONTROLLER SOLAR PUMP 50M 3 CORE", hsCode: "", quantity: 1 },
+      { productCode: "HDPE-10-40-50", description: "HDPE PIPE - PN10 - 40MM - 50M", hsCode: "", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", hsCode: "", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", hsCode: "", quantity: 1 },
+      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", hsCode: "", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", hsCode: "", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSD2 + SURFACE PUMP MAX",
+    items: [
+      { productCode: "CSD2-SC-48", description: "CLIMATESMART DIRECT 2 - SOLAR CONTROLLER - 48V", hsCode: "", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", hsCode: "", quantity: 1 },
+      { productCode: "HDPE-10-50-50", description: "HDPE PIPE PN10 50MM 50M", hsCode: "", quantity: 1 },
+      { productCode: "financing component", description: "financing component", hsCode: "", quantity: 1 },
+      { productCode: "S-WP-M-HU-50MM", description: "MAX SURFACE PUMP HEAD UNIT 50MM", hsCode: "", quantity: 1 },
+      { productCode: "SM-P-M-360-36", description: "PORTABLE SOLAR MODULE MONOCRYSTALLINE 360W", hsCode: "", quantity: 2 },
+      { productCode: "S-WP-MAX-ZDK-48", description: "MAX SURFACE WATER PUMP", hsCode: "", quantity: 1 },
+      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", hsCode: "", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSD2 + RM2S kit",
+    items: [
+      { productCode: "CSD2-SC-48", description: "CLIMATESMART DIRECT 2 - SOLAR CONTROLLER - 48V", quantity: 1 },
+      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
+      { productCode: "RM2-CSD-HU-25", description: "RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
+      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
+      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
+    ]
+  },
+  {
+    name: "CSB2 + RM2S kit",
+    items: [
+      { productCode: "CSB2-C-960-5-600", description: "CLIMATESMART -CSB2- CONTROLLER - 960WH - 5 LIGHTS - 600 LUMENS", quantity: 1 },
+      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
+      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
+      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
+      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
+      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
+      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
+      { productCode: "financing component", description: "financing component", quantity: 1 },
+      { productCode: "RM-HU-25-3-1", description: "RAINMAKER2 - HEAD UNIT - 25MM - 3 BUTTERFLY - 1 JET", quantity: 1 },
+      { productCode: "HDPE-10-25-100", description: "HDPE PIPE - PN10 - 25MM - 100M", quantity: 1 },
+      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
+      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
+      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
+    ]
+  },
+  {
     name: "CSB1 + RM2S kit",
     items: [
       { productCode: "RM2S-DR-24-70-1200-50-2-2.5", description: "RainMaker2S + DR -IC- SOLAR PUMP - 24V - 70M - 1200L/H - 50M - 2 CORE - 2.5MM^2", quantity: 1 },
@@ -985,63 +1070,6 @@ export const KITS_DATA: MaterialsKit[] = [
       { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
       { productCode: "D-I-HU", description: "DIRECT IRRIGATION HU", quantity: 1 },
       { productCode: "DT-30-16-1000", description: "DRIP TAPE -30CM - 16MM - 1000M", quantity: 1 }
-    ]
-  },
-  {
-    name: "CSB2 + RM2S kit",
-    items: [
-      { productCode: "CSB2-C-960-5-600", description: "CLIMATESMART -CSB2- CONTROLLER - 960WH - 5 LIGHTS - 600 LUMENS", quantity: 1 },
-      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
-      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
-      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
-      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
-      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
-      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
-      { productCode: "financing component", description: "financing component", quantity: 1 },
-      { productCode: "RM-HU-25-3-1", description: "RAINMAKER2 - HEAD UNIT - 25MM - 3 BUTTERFLY - 1 JET", quantity: 1 },
-      { productCode: "HDPE-10-25-100", description: "HDPE PIPE - PN10 - 25MM - 100M", quantity: 1 },
-      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
-      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
-      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
-    ]
-  },
-  {
-    name: "CSD2 + RM2S kit",
-    items: [
-      { productCode: "CSD2-SC-48", description: "CLIMATESMART DIRECT 2 - SOLAR CONTROLLER - 48V", quantity: 1 },
-      { productCode: "SM-M-330-36", description: "SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
-      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
-      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
-      { productCode: "ST-90", description: "STILLING TUBE - RAINMAKER2", quantity: 1 },
-      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
-      { productCode: "RM2-CSD-HU-25", description: "RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
-      { productCode: "RM2S-SP-NC-34-70-1150-50-3-2.5", description: "RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 34V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
-      { productCode: "EC-2-0.5-50", description: "ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
-      { productCode: "financing component", description: "financing component", quantity: 1 },
-      { productCode: "DR-SB", description: "Dry Run Sensor Brackets", quantity: 1 },
-      { productCode: "DR-S", description: "Dry Run Sensor", quantity: 1 },
-      { productCode: "MC4-M/F-EC-2.5-5", description: "MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
-      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
-    ]
-  },
-  {
-    name: "Refurb CSD+RM2",
-    items: [
-      { productCode: "R-RM2S-SP-NC-24-70-1150-50-3-2.5", description: "REFURBISHED RAINMAKER2S - SOLAR PUMP - NO CONTROLLER - 24V - 70M - 1150L/H - 50M - 3 CORE - 2.5MM^2", quantity: 1 },
-      { productCode: "R-GD32-CSD-SC-36", description: "REFURBISHED SURFACE CLIMATESMART DIRECT - SURFACE PUMP SOLAR CONTROLLER - 36V", quantity: 1 },
-      { productCode: "R-SM-M-330-36", description: "REFURBISHED SOLAR MODULE MONOCRYSTALLINE 330W", quantity: 1 },
-      { productCode: "Insurance Income", description: "Insurance Income", quantity: 1 },
-      { productCode: "RM-K", description: "ROOF MOUNTING KIT", quantity: 1 },
-      { productCode: "HDPE-10-25-50", description: "HDPE PIPE - PN10 - 25MM - 50M", quantity: 1 },
-      { productCode: "R-MC4-M/F-EC-2.5-5", description: "REFURBISHED MC4 MALE/FEMALE EXTENSION CABLE-Pair", quantity: 1 },
-      { productCode: "R-EC-2-0.5-50", description: "REFURBISHED ELECTRICCABLE - 2 CORE - 0.5MM^2 - 50M", quantity: 1 },
-      { productCode: "financing component", description: "financing component", quantity: 1 },
-      { productCode: "R-RM2-CSD-HU-25", description: "REFURBISHED RAINMAKER2 - CLIMATESMART DIRECT- HEAD UNIT - 25MM", quantity: 1 },
-      { productCode: "R-DR-SB", description: "REFURBISHED DRY RUN SENSOR BRACKET", quantity: 1 },
-      { productCode: "R-DR-S", description: "REFURBISHED DRY RUN SENSOR", quantity: 1 },
-      { productCode: "BL-C-CSD-R", description: "BALANCING CABLE - CSD REFURBISHED", quantity: 1 },
-      { productCode: "R-ST-90", description: "REFURBISHED STILLING TUBE - RAINMAKER2", quantity: 1 },
-      { productCode: "C-T-15", description: "CABLE TIE 15 INCH", quantity: 1 }
     ]
   },
   {
