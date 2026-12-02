@@ -4,6 +4,7 @@ import { Check, Play, Radio, Wrench, Sparkles, Headset, ClipboardCheck } from "l
 import { motion, AnimatePresence } from "motion/react";
 import { renderFormattedText, parseSpanFormatting } from "../utils/textFormatter";
 import FalconSimulator from "./FalconSimulator";
+import BatterySimulator from "./BatterySimulator";
 
 interface TroubleWizardProps {
   pumpData?: typeof PUMP_DATA;
@@ -36,7 +37,14 @@ export default function TroubleWizard({
   // Sync state if initialSystem or navigation target changes externally (e.g. from Universal Search)
   useEffect(() => {
     setActiveSystem(initialSystem);
-    setSelectedIssueId(initialIssueId || (initialSystem === "controllers" ? "csd2-startup" : ""));
+    setSelectedIssueId(
+      initialIssueId ||
+        (initialSystem === "controllers"
+          ? "csd2-startup"
+          : initialSystem === "batteries"
+          ? "csb1-not-powering"
+          : "")
+    );
     if (initialSystem === "leds" && initialLedCode) {
       const matchedLed = ledList.find((l) => l.code === initialLedCode);
       setSelectedLed(matchedLed || ledList[0] || null);
@@ -67,7 +75,13 @@ export default function TroubleWizard({
   // Reset selected issues / checklists on category switch
   const handleSystemChange = (sys: "leds" | "pumps" | "batteries" | "controllers") => {
     setActiveSystem(sys);
-    setSelectedIssueId(sys === "controllers" ? "csd2-startup" : "");
+    setSelectedIssueId(
+      sys === "controllers"
+        ? "csd2-startup"
+        : sys === "batteries"
+        ? "csb1-not-powering"
+        : ""
+    );
     setCheckedSteps({});
     if (sys === "leds" && ledList.length > 0) {
       setSelectedLed(ledList[0]);
@@ -176,8 +190,8 @@ export default function TroubleWizard({
             {([
               { id: "leds", label: "📟 LED Signals", desc: "Blink Code Decoder" },
               { id: "controllers", label: "🕹️ Falcon CSD", desc: "CSD & PAYG Units" },
-              { id: "pumps", label: "💧 Pump Systems", desc: "Motor & Dry Run" },
-              { id: "batteries", label: "🔋 Batteries", desc: "LiFePO4 Power" }
+              { id: "batteries", label: "🔋 Batteries", desc: "CSB1 & CSB2 Units" },
+              { id: "pumps", label: "💧 Pump Systems", desc: "Motor & Dry Run" }
             ] as const).map((tab) => {
               const isSelected = activeSystem === tab.id;
               return (
@@ -317,9 +331,16 @@ export default function TroubleWizard({
               />
             )}
 
+            {activeSystem === "batteries" && (
+              <BatterySimulator
+                onSelectIssue={(issueId) => handleIssueChange(issueId)}
+                selectedIssueId={selectedIssueId}
+              />
+            )}
+
             <div className="bg-[#0c0f0c] p-6 rounded-2xl border border-[#1b221b] space-y-6">
             
-            {activeSystem !== "controllers" && (
+            {activeSystem === "pumps" && (
               <>
                 {/* Header Description of Wizard tab */}
                 <div className="flex border-b border-[#1b221b] pb-4 items-center justify-between">
@@ -364,7 +385,7 @@ export default function TroubleWizard({
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -15 }}
-                  className={`space-y-6 ${activeSystem !== "controllers" ? "border-t border-[#121a12] pt-6" : ""}`}
+                  className={`space-y-6 ${activeSystem === "pumps" ? "border-t border-[#121a12] pt-6" : ""}`}
                   id="active-fault-panel"
                 >
                   <div className="bg-[#121612]/35 border border-[#1c241c] rounded-2xl p-5 shadow-sm">
@@ -407,8 +428,8 @@ export default function TroubleWizard({
                     </div>
                   </div>
 
-                  {/* Falcon CSD Two-Track Troubleshooting: CX Procedures FIRST, then Engineer Troubleshooting (Tick to 100%) */}
-                  {activeSystem === "controllers" && (
+                  {/* Falcon CSD & Batteries Two-Track Troubleshooting: CX Procedures FIRST, then Engineer Troubleshooting (Tick to 100%) */}
+                  {(activeSystem === "controllers" || activeSystem === "batteries") && (
                     <div className="space-y-6">
                       {/* 1. CX Procedures (Customer Guidance, Internal Systems & Escalations) */}
                       {activeIssue.cxProcedures && activeIssue.cxProcedures.length > 0 && (
@@ -516,8 +537,8 @@ export default function TroubleWizard({
                     </div>
                   )}
 
-                  {/* Temporarily hidden from display for Pump Systems & Batteries — kept in code */}
-                  {activeSystem !== "controllers" && false && (
+                  {/* Temporarily hidden from display for Pump Systems — kept in code */}
+                  {activeSystem === "pumps" && false && (
                     <div className="bg-[#0e120e] p-6 rounded-2xl border border-[#1c241c] space-y-4 shadow-xl relative overflow-hidden">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-[#1c241c]">
                         <div>

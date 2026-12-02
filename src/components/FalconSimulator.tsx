@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { FalconScreenDepiction } from "../data/kbData";
-import { Radio, Timer, Power, Play, Shuffle, Eye } from "lucide-react";
+import { Radio, Timer, Power, Eye } from "lucide-react";
 
 export interface FalconPreset extends FalconScreenDepiction {
   group: "startup" | "blue" | "red" | "system";
@@ -210,27 +210,6 @@ export const FALCON_DISPLAY_PRESETS: FalconPreset[] = [
   },
 ];
 
-interface BootSequenceRun {
-  name: string;
-  steps: string[]; // preset IDs
-  activeStepIdx: number;
-}
-
-const RANDOM_ERROR_POOL = ["locked", "tamper", "conpump", "pump-fault", "voltage", "current", "hightemp"];
-const RANDOM_OUTCOME_POOL = [
-  "drywell",
-  "tankfull",
-  "lowpower",
-  "offline",
-  "locked",
-  "tamper",
-  "conpump",
-  "pump-fault",
-  "updating",
-  "sleep",
-  "suncultr",
-];
-
 interface FalconUnitFaceProps {
   screenText: string;
   ledColor: "off" | "blue" | "red" | "green";
@@ -391,9 +370,7 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
   const [selectedId, setSelectedId] = useState<string>("booting");
   const [holdStep, setHoldStep] = useState<0 | 1 | 2>(0); // 0=idle, 1=holding (~65s), 2=switched
   const [pumpOnMode, setPumpOnMode] = useState<null | "green" | "blue" | "red">(null);
-  const [sequenceRun, setSequenceRun] = useState<BootSequenceRun | null>(null);
   const [isOpen, setIsOpen] = useState(true);
-  const sequenceTimerRef = useRef<number | null>(null);
 
   const activePreset =
     FALCON_DISPLAY_PRESETS.find((p) => p.id === selectedId) || FALCON_DISPLAY_PRESETS[1];
@@ -409,47 +386,6 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
       }
     }
   }, [selectedIssueId]);
-
-  // Clean up running boot sequence timer on unmount
-  useEffect(() => {
-    return () => {
-      if (sequenceTimerRef.current) {
-        window.clearTimeout(sequenceTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Advance boot sequence automatically step-by-step
-  useEffect(() => {
-    if (!sequenceRun) return;
-    const currentStepPresetId = sequenceRun.steps[sequenceRun.activeStepIdx];
-    const stepPreset = FALCON_DISPLAY_PRESETS.find((p) => p.id === currentStepPresetId);
-    if (stepPreset) {
-      setSelectedId(stepPreset.id);
-    }
-
-    if (sequenceRun.activeStepIdx < sequenceRun.steps.length - 1) {
-      sequenceTimerRef.current = window.setTimeout(() => {
-        setSequenceRun((prev) =>
-          prev
-            ? {
-                ...prev,
-                activeStepIdx: prev.activeStepIdx + 1,
-              }
-            : null
-        );
-      }, 1250);
-    } else if (stepPreset) {
-      // Automatically load the final step's fault & procedures
-      onSelectIssue(stepPreset.issueId);
-    }
-
-    return () => {
-      if (sequenceTimerRef.current) {
-        window.clearTimeout(sequenceTimerRef.current);
-      }
-    };
-  }, [sequenceRun]);
 
   // 65s button hold simulator effect
   useEffect(() => {
@@ -478,48 +414,13 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
     : activePreset.ledColor;
 
   const handleSelectScreen = (preset: FalconPreset) => {
-    if (sequenceTimerRef.current) {
-      window.clearTimeout(sequenceTimerRef.current);
-    }
-    setSequenceRun(null);
     setPumpOnMode(null);
     setHoldStep(0);
     setSelectedId(preset.id);
     onSelectIssue(preset.issueId);
   };
 
-  const startBootSequence = (name: string, steps: string[]) => {
-    if (sequenceTimerRef.current) {
-      window.clearTimeout(sequenceTimerRef.current);
-    }
-    setPumpOnMode(null);
-    setHoldStep(0);
-    const finalPreset = FALCON_DISPLAY_PRESETS.find((p) => p.id === steps[steps.length - 1]);
-    if (finalPreset) {
-      onSelectIssue(finalPreset.issueId);
-    }
-    setSequenceRun({ name, steps, activeStepIdx: 0 });
-  };
-
-  const handleRandomErrorSequence = () => {
-    const errId = RANDOM_ERROR_POOL[Math.floor(Math.random() * RANDOM_ERROR_POOL.length)];
-    const errLabel = FALCON_DISPLAY_PRESETS.find((p) => p.id === errId)?.label || errId;
-    startBootSequence(`Booting > Days Remaining > ${errLabel}`, ["booting", "payg", errId]);
-  };
-
-  const handleRandomRestSequence = () => {
-    const dayOrCash = Math.random() > 0.3 ? "payg" : "suncultr";
-    const outcomeId = RANDOM_OUTCOME_POOL[Math.floor(Math.random() * RANDOM_OUTCOME_POOL.length)];
-    const outcomeLabel = FALCON_DISPLAY_PRESETS.find((p) => p.id === outcomeId)?.label || outcomeId;
-    const includeUpdating = Math.random() > 0.65 && outcomeId !== "updating";
-    const steps = includeUpdating
-      ? ["booting", dayOrCash, "updating", outcomeId]
-      : ["booting", dayOrCash, outcomeId];
-    startBootSequence(`Random Sequence > ${outcomeLabel}`, steps);
-  };
-
   const handlePumpButtonSim = () => {
-    setSequenceRun(null);
     setHoldStep(0);
     setPumpOnMode((prev) => {
       if (prev === null) return "green";
@@ -530,7 +431,6 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
   };
 
   const handleStartConfigHold = () => {
-    setSequenceRun(null);
     setPumpOnMode(null);
     if (!activePreset.screenText.startsWith("CFG")) {
       setSelectedId("cfg1");
@@ -568,13 +468,13 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1b221b] pb-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-500 uppercase tracking-widest font-mono">
-            <Radio className="w-3.5 h-3.5 animate-pulse" /> CSD2 (FALCON) SCREEN SELECTOR & BOOT SIMULATOR
+            <Radio className="w-3.5 h-3.5 animate-pulse" /> CSD2 (FALCON) SCREEN SELECTOR
           </span>
           <h3 className="text-base font-serif font-medium text-white mt-0.5">
-            Select Any Screen or Run a Boot Sequence
+            Select What Appears on the Falcon Unit
           </h3>
           <p className="text-[11px] text-gray-400 mt-0.5">
-            Picking a screen or running a boot sequence automatically matches the fault and loads CX Procedures & Engineer Troubleshooting directly below.
+            Picking a screen automatically matches the fault and loads CX Procedures &amp; Engineer Troubleshooting directly below.
           </p>
         </div>
 
@@ -584,13 +484,13 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
           className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-[#111611] border border-[#1c241c] text-xs font-semibold text-gray-300 hover:border-amber-500/40 cursor-pointer transition-colors flex items-center gap-1.5 shrink-0"
         >
           <Eye className="w-3.5 h-3.5 text-amber-500" />
-          {isOpen ? "Hide Simulator" : "Show Simulator"}
+          {isOpen ? "Hide Depiction" : "Show Depiction"}
         </button>
       </div>
 
       {isOpen && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Live Hardware Unit & Boot Sequence Stepper */}
+          {/* Left Column: Live Hardware Unit Depiction */}
           <div className="lg:col-span-5 bg-[#0e120e] p-5 rounded-2xl border border-[#1c241c] space-y-4 flex flex-col items-center">
             <FalconUnitFace
               screenText={displayedScreenText}
@@ -600,46 +500,6 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
               onButtonPress={handlePumpButtonSim}
               buttonPulse={holdStep === 1}
             />
-
-            {/* Boot Sequence Breadcrumb Progress */}
-            {sequenceRun && (
-              <div className="w-full p-3 rounded-xl bg-[#0c0f0c] border border-amber-500/30 space-y-2">
-                <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block font-mono">
-                  ACTIVE BOOT SEQUENCE
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {sequenceRun.steps.map((stepId, idx) => {
-                    const stepPreset = FALCON_DISPLAY_PRESETS.find((p) => p.id === stepId);
-                    const isCurrent = idx === sequenceRun.activeStepIdx;
-                    const isPassed = idx < sequenceRun.activeStepIdx;
-                    return (
-                      <div key={`${stepId}-${idx}`} className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSequenceRun((prev) =>
-                              prev ? { ...prev, activeStepIdx: idx } : null
-                            )
-                          }
-                          className={`px-2 py-1 rounded-md text-[10px] font-mono font-bold border cursor-pointer transition-all ${
-                            isCurrent
-                              ? "border-amber-500 bg-[#16120e] text-white"
-                              : isPassed
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                              : "border-[#1c221c] bg-[#0c100c] text-gray-500"
-                          }`}
-                        >
-                          {stepPreset?.label || stepId}
-                        </button>
-                        {idx < sequenceRun.steps.length - 1 && (
-                          <span className="text-gray-500 text-xs">&gt;</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* Active Readout Summary */}
             <div className="w-full p-3.5 rounded-xl bg-[#0c0f0c] border border-[#1b221b] space-y-2 text-left">
@@ -705,63 +565,8 @@ export default function FalconSimulator({ onSelectIssue, selectedIssueId }: Falc
             </div>
           </div>
 
-          {/* Right Column: Boot Sequences + All Screen Presets */}
+          {/* Right Column: All Screen Presets */}
           <div className="lg:col-span-7 space-y-4">
-            {/* Boot Sequence Simulations */}
-            <div className="p-3.5 rounded-xl bg-[#0e120e] border border-[#1c241c] space-y-2.5">
-              <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block font-mono">
-                BOOT SEQUENCE SIMULATIONS
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleRandomErrorSequence}
-                  className="px-3 py-2 rounded-xl border border-[#1c221c] bg-[#0c100c]/85 hover:border-amber-500 text-left text-[11px] font-mono text-gray-200 flex items-center gap-2 cursor-pointer transition-all"
-                >
-                  <Play className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  <span>Booting &gt; Days Remaining &gt; Any Error</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    startBootSequence("Booting > Days Remaining > DRYWELL", [
-                      "booting",
-                      "payg",
-                      "drywell",
-                    ])
-                  }
-                  className="px-3 py-2 rounded-xl border border-[#1c221c] bg-[#0c100c]/85 hover:border-amber-500 text-left text-[11px] font-mono text-gray-200 flex items-center gap-2 cursor-pointer transition-all"
-                >
-                  <Play className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span>Booting &gt; Days Remaining &gt; DRYWELL</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    startBootSequence("Booting > Days Remaining > UPDATING > CFG Change", [
-                      "booting",
-                      "payg",
-                      "updating",
-                      "cfg1",
-                      "cfg3",
-                    ])
-                  }
-                  className="px-3 py-2 rounded-xl border border-[#1c221c] bg-[#0c100c]/85 hover:border-amber-500 text-left text-[11px] font-mono text-gray-200 flex items-center gap-2 cursor-pointer transition-all"
-                >
-                  <Play className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Booting &gt; Days &gt; Updating &gt; CFG Change</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRandomRestSequence}
-                  className="px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-left text-[11px] font-mono font-semibold text-amber-400 flex items-center gap-2 cursor-pointer transition-all"
-                >
-                  <Shuffle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Randomize Other Sequences</span>
-                </button>
-              </div>
-            </div>
-
             {/* Individual Screen Selectors (auto-match fault directly) */}
             {grouped.map((grp) => (
               <div key={grp.title} className="space-y-2">

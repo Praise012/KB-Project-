@@ -64,6 +64,13 @@ const loadInitialData = <T,>(key: string, defaultValue: T): T => {
           return defaultValue;
         }
       }
+      if (key === "sunculture_custom_batteries" && parsed && Array.isArray(parsed.troubles)) {
+        const hasCsb2 = parsed.troubles.some((t: any) => t.id === "csb2-setup-runtime");
+        if (!hasCsb2) {
+          localStorage.setItem(key, JSON.stringify(defaultValue));
+          return defaultValue;
+        }
+      }
       return parsed;
     }
   } catch (e) {

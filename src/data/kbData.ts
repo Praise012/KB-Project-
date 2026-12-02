@@ -10,6 +10,7 @@ export interface FalconScreenDepiction {
 
 export interface TroubleItem {
   id: string;
+  model?: "CSB1" | "CSB2";
   title: string;
   symptoms: string[];
   causes: string[];
@@ -300,9 +301,9 @@ export const PUMP_DATA: CategoryData = {
 
 export const BATTERY_DATA: CategoryData = {
   id: "batteries",
-  name: "Battery Systems (ClimateSmart & CSB1 Kits)",
-  description: "Advanced energy storage packs including the Lithium Iron Phosphate (LiFePO4) series and the multi-output CSB1 base units. Powers dynamic lighting, TV, and pumping backup.",
-  modelDetails: "ClimateSmart 24V / CSB1 Power Pack units featuring integrated micro-BMS balances, dedicated USB, and 12V DC accessory outputs.",
+  name: "Battery Systems (CSB1 & CSB2 Kits)",
+  description: "ClimateSmart Battery 1 (CSB1) and ClimateSmart Battery 2 (CSB2) Lithium Iron Phosphate (LiFePO4) energy storage units powering irrigation pumps, 12V lighting, and 5V USB charging.",
+  modelDetails: "CSB1 & CSB2 24V LiFePO4 Power Packs featuring backlit LCD telemetry displays, integrated BMS/IoT control, dual 5V USB outputs, 12V DC jacks, and pump outputs.",
   parameters: {
     "Nominal Battery Pack Volts": "25.6V DC (Optimal LiFePO4 rating)",
     "Nominal Capacity Limits": "512Wh to 1024Wh capacity scale",
@@ -313,224 +314,344 @@ export const BATTERY_DATA: CategoryData = {
     "Estimated Safe Charging Temp": "Optimal charge window between 0°C to 45°C"
   },
   troubles: [
+    // ==================== CSB1 FAILURES & RESOLUTIONS ====================
     {
-      id: "b1",
-      title: "System won't start (No output voltage, completely dead)",
+      id: "csb1-not-powering",
+      model: "CSB1",
+      title: "CSB1: Unit Not Powering ON",
       symptoms: [
-        "Controller LCD remains off when connected",
-        "No LED indicators light up on the battery case or controller screen",
-        "Multimeter reading at the battery outlet terminals is 0V"
+        "Unit does not power ON at all (display stays blank/dark when switch is flipped)"
       ],
       causes: [
-        "External inline battery fuse (40A high-current MIDI/MAXI fuse) is blown",
-        "BMS has tripped open-circuit due to extreme deep discharge protect (<20V)",
-        "Over-current event tripped the BMS (motor short circuit or high surge)",
-        "Battery main wiring terminal crimp has broken due to extreme vibrations"
+        "Unit shut down abruptly while pump was disconnected (internal hardware/BMS fault)",
+        "Battery unused for weeks or months and deeply discharged",
+        "Pump fault pulling down unit when pump is connected"
       ],
       checks: [
-        "Inspect the 40A inline block fuse located alongside the red battery cable. Check for melted bridge.",
-        "Connect a battery charger or active solar panel directly to the input to see if it delivers a kick-start voltage to reset BMS protection.",
-        "Check battery outer case temperature. If it exceeds 55°C, thermal protection may have triggered.",
-        "Measure voltage directly at the internal terminal contacts (if opening covers is authorized)."
+        "Switch the unit ON and OFF to inspect switch behavior and confirm whether shutdown happened abruptly with or without the pump connected.",
+        "If the unit has not been used for weeks or months: charge with the power switch OFF for 2–3 hours, then flip ON to verify recovery.",
+        "If it shut down abruptly with the pump connected: disconnect the pump, connect the unit to a solar panel, flip switch ON, and if it powers ON test with another pump."
       ],
       actions: [
-        "Replace the blown 40A inline automotive-fuse with an identical rated heavy-duty terminal fuse. Never bypass with wires!",
-        "If deep discharged, leave the solar panels connected for at least 30 minutes. The controller will slowly trickle-charge at 100mA until the cells reach 21.5V, then resume normal MPPT bulk charging.",
-        "Move the battery box into a shaded, naturally ventilated position if it feels hot to the touch."
+        "Verify OFF-switch solar charging for 2–3 hours or isolate the connected pump."
       ],
-      supportThreshold: "Contact SunCulture support if the battery reads 0V and will not accept charging after 1 hour under direct noon-sun solar input, or if the battery shell shows swelling, bowing, or physical heat deformation."
+      cxProcedures: [
+        "Instruct the customer to switch the unit ON and OFF, then ask how it shut down.",
+        "If it shut down abruptly with the pump NOT connected: escalate to the SSC / Warehouse.",
+        "If it has not been used for weeks or months: advise the customer to charge with the switch OFF for 2–3 hours; if it still does not power ON, escalate to the Warehouse.",
+        "If it shut down abruptly with the pump connected: guide the customer to disconnect the pump, connect to a solar panel, and flip switch ON; if it powers ON, try another pump (escalate unresolved faults to Warehouse / SSC)."
+      ],
+      supportThreshold: "Escalate to SSC / Warehouse if unit does not power ON after 2–3 hours charging with switch OFF or shut down abruptly without pump connected."
     },
     {
-      id: "b2",
-      title: "Short battery runtime",
+      id: "csb1-not-charging",
+      model: "CSB1",
+      title: "CSB1: Unit Not Charging (No PV Bars on LCD)",
       symptoms: [
-        "Battery drains from 100% to 0% within 15-30 minutes of running the pump",
-        "State of Charge (SOC) indicator jumps down rapidly from 60% to 10% in seconds"
+        "No bars appear in the PV section of the display with a solar panel connected, yet the battery is not fully charged"
       ],
       causes: [
-        "Cells are heavily out-of-balance (some cells reach the low limit early causing BMS cutoff)",
-        "Aged battery cells with lost capacity (exceeded 3,005 cycles)",
-        "High continuous mechanical load matching (pump impellers clogged causing high motor friction/current)",
-        "Incomplete charge cycle during day due to dirty panels or wrong solar angle"
+        "Faulty solar panel or poor PV cable / MC4 connection",
+        "Internal CSB1 solar charging circuit fault"
       ],
       checks: [
-        "Run the system on full charge and monitor the output current draw (Amperes) using a DC clamp-on meter.",
-        "Check the 'Daily Charge Ah' log on the SunCulture mobile diagnostic app. Verify if at least 15Ah was processed during the day.",
-        "Check the historical installation date to identify battery cycle age."
+        "Verify a solar panel is properly connected and confirm zero PV bars show on the LCD while battery charge is below full.",
+        "Test charging using a known-good Power Supply (PS); if it charges with PS, perform a solar panel assessment (Voc, MC4s, and cable continuity)."
       ],
       actions: [
-        "Leave the battery fully connected to active solar with zero load for 24-48 continuous hours. This allows the internal slow-passive BMS balancing circuits to top off and balance individual cells.",
-        "Clean pump impellers to lower motor strain and reduce motor amp draw back to standard 6A spec.",
-        "Tilt solar panels to match the local latitude angles to increase solar harvest."
+        "Test charging with PS and perform solar panel assessment."
       ],
-      supportThreshold: "Contact SunCulture support if full solar charging still yields less than 20% of nominal runtime under rated discharge current, indicating standard end-of-life battery degradation or a single shorted internal lithium pouch cell."
+      cxProcedures: [
+        "Arrange charging test with a Power Supply (PS); if it charges with PS, recommend a panel assessment.",
+        "If the issue persists even with PS charging, escalate to the Warehouse."
+      ],
+      supportThreshold: "Escalate to the Warehouse if unit fails to charge with a known-good PS."
     },
     {
-      id: "b3",
-      title: "Battery fails to charge (Solar current reads 0A)",
+      id: "csb1-blank-lcd",
+      model: "CSB1",
+      title: "CSB1: Blank Display (LCD Shows Continuous Rectangular Bars)",
       symptoms: [
-        "Charge controller indicates no active incoming solar currents",
-        "PV panel indicator light continues to blink red or does not illuminate",
-        "Battery level remains unchanged after hours under bright sky"
+        "Display lights up when switched ON, but shows continuous rectangular bars across the screen instead of readable text"
       ],
       causes: [
-        "Input diode failed, or solar cable reverse polarity wired (+ and - reversed)",
-        "BMS high-temperature charging lockout triggered (>45°C)",
-        "Corroded or loose battery-to-controller charging cable terminals",
-        "Solar panel voltage is lower than battery voltage (e.g. 18V panel connected to 24V battery pack)"
+        "Incorrect 5V supply voltage on LCD pins",
+        "Continuity fault on C13 indicating a faulty ESP32 controller module"
       ],
       checks: [
-        "Measure the open-circuit voltage (Voc) of the solar array disconnected at the input plug. It must be at least 32V to charge a 24V battery.",
-        "Verify reverse-polarity with a digital multimeter. Red terminal must be strictly positive.",
-        "Check controller temperature readout. If battery housing is kept enclosed inside a metal shed in full sun, internal temperatures can exceed 50°C."
+        "Measure the voltage on the LCD pins and confirm it reads 5 V.",
+        "Check for continuity on C13: if continuity is detected, the ESP32 is faulty."
       ],
       actions: [
-        "Re-wire solar inputs matching the positive and negative terminals properly.",
-        "Relocate the battery system to run cooler in a shaded area beneath the solar panel platform.",
-        "Scrape terminal rings clean of oxide and corrosion with medium sandpaper, wipe, and grease-protect."
+        "Verify 5 V on LCD pins and check C13 continuity."
       ],
-      supportThreshold: "Contact SunCulture support if solar open voltage is high, battery is cool, and connections are clean but the system absolutely refuses to accept charging currents."
+      cxProcedures: [
+        "If C13 continuity confirms the ESP32 is faulty, escalate to T&R.",
+        "Otherwise, escalate the unit to the Warehouse."
+      ],
+      supportThreshold: "Escalate to T&R if C13 continuity indicates ESP32 failure; otherwise escalate to Warehouse."
     },
     {
-      id: "b4",
-      title: "CSB1 battery is not charging at all",
+      id: "csb1-cycled-reboot",
+      model: "CSB1",
+      title: "CSB1: Cycled Reboot (Switches ON & OFF Automatically)",
       symptoms: [
-        "No charging indicators active on CSB1 module panel",
-        "System remains in permanent Low Voltage Disconnect (LVD) shutdown even in full daylight"
+        "Device switches itself ON and OFF repeatedly without the power switch being flipped"
       ],
       causes: [
-        "Faulty CSB battery pack or faulty solar panel",
-        "Disconnected, loose, or severed PV solar input cables",
-        "Burnt MC4 extension connectors, loose PV screw block inside casing, or shorted LT/M2 elements"
+        "Short circuit or overload on connected auxiliary loads (light bulbs or TV)",
+        "Internal power/control board fault if cycling persists unloaded"
       ],
       checks: [
-        "Ensure PV (Solar panel) cables are plugged in correctly and deliver direct voltage (Voc).",
-        "Check MC4 metal clip terminals for carbonization or physical water ingress."
+        "Disconnect all loads (light bulbs and TV) and observe whether the automatic ON/OFF cycling stops.",
+        "If cycling stops unloaded, reconnect loads one at a time to identify and isolate the faulty load."
       ],
       actions: [
-        "Examine and securely push the solar cables in. Clean MC4 contact pins.",
-        "Ensure the inline physical terminal connections have zero play."
+        "Disconnect all loads and test each load individually."
       ],
-      supportThreshold: "If the issue persists, advise the client to bring the CSB unit to the nearest SSC or warehouse, and escalate the case to SSC or T&R teams via Fargo."
+      cxProcedures: [
+        "Instruct the customer to disconnect all loads (light bulbs and TV) and observe.",
+        "If cycling stops, guide them to reconnect loads one at a time to find the faulty load; if the issue persists unloaded, escalate to the Warehouse."
+      ],
+      supportThreshold: "Escalate to the Warehouse if cycled reboots continue with all loads disconnected."
     },
     {
-      id: "b5",
-      title: "CSB1 accessory outputs not working (USB or 12V failing)",
+      id: "csb1-device-locked",
+      model: "CSB1",
+      title: "CSB1: Device Locked (Display Shows DEVICE LOCKED)",
       symptoms: [
-        "USB ports refuse to charge cellphones",
-        "Connected 12V outputs (e.g. lamps, TV) remain dead, reading zero voltage dynamic loads"
+        "Display shows DEVICE LOCKED and outputs are disabled"
       ],
       causes: [
-        "Shorted electronics board inside the USB hub",
-        "Sustained electrical short circuit on the direct 12V circular outputs, triggering protective auto-fuses"
+        "Customer account in arrears",
+        "Poor cellular network reception preventing the unit from fetching unlock credits"
       ],
       checks: [
-        "Disconnect all auxiliary devices and test ports with a standalone, healthy phone or meter.",
-        "Look for metal debris or water inside auxiliary port barrels."
+        "Move the CSB1 unit to a location with strong cellular network reception and leave it switched ON for 1–2 hours to receive unlock credits."
       ],
       actions: [
-        "Isolate and disconnect shorted load appliances. Let the built-in electronic fuses cool down to self-reset."
+        "Leave unit powered ON for 1–2 hours in strong cellular reception."
       ],
-      supportThreshold: "Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC or WH (Warehouse) via Fargo."
+      cxProcedures: [
+        "Check the client ID on AMT; if the client is in arrears, advise them to pay.",
+        "If not in arrears, instruct the customer to place the device where network reception is good and leave it ON for 1–2 hours.",
+        "If the issue persists after 1–2 hours in good reception, escalate to the Warehouse."
+      ],
+      supportThreshold: "Escalate to the Warehouse if unit stays DEVICE LOCKED after payment confirmation and 1–2 hours in good network coverage."
     },
     {
-      id: "b6",
-      title: "CSB1 Power unit runs on cyclical reboot patterns",
+      id: "csb1-faulty-usb",
+      model: "CSB1",
+      title: "CSB1: Faulty USB Hub (Blue Indicator Off)",
       symptoms: [
-        "Main CSB board boots up, lights indicators, cuts out, and immediately restarts in loop",
-        "Flickering lights and unstable screen telemetry outputs"
+        "BLUE indicator on the USB hub stays off and USB ports do not charge devices such as mobile phones"
       ],
       causes: [
-        "Airgain cellular antenna interference causing spikes in the motherboard circuitry",
-        "Direct wiring short circuits on active 12V or 24V outputs",
-        "Faulty, dirty, or carbonized 6-pin toggle power switch contacts"
+        "Defective or burnt internal USB hub board"
       ],
       checks: [
-        "Disconnect all loads, TV, and Bulbs from CSB. Let the unit run unloaded to see if reboots persist.",
-        "Check for wire rubbing alongside the cellular communication modem block."
+        "Inspect the USB hub BLUE indicator light and test USB ports with a known-good cable and mobile phone."
       ],
       actions: [
-        "Disconnect all loads (Light bulbs and TV) observe if loop halts. If device stops cycle rebooting, reconnect loads each at a time to identify which load causes the fault."
+        "Confirm USB hub blue indicator stays off and ports deliver no charge."
       ],
-      supportThreshold: "If cyclereboots are unresolved un-loaded, Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC or WH via Fargo."
+      cxProcedures: [
+        "Confirm with the customer that the USB hub blue indicator stays off and phones cannot charge, then escalate to the Warehouse (Warehouse / SSC route for unresolved faults)."
+      ],
+      supportThreshold: "Escalate to the Warehouse / SSC."
     },
     {
-      id: "b7",
-      title: "CSB produces hissing or sizzling sound (Critical Safety Error)",
+      id: "csb1-lvd",
+      model: "CSB1",
+      title: "CSB1: Battery Reached LVD (Display Lights Then Goes Dim)",
       symptoms: [
-        "Audible air escape sound, sizzling, bubbling or whistling heard from the battery pack chassis",
-        "Pungent smells (sweet organic solvent chemical odors) detected near the enclosure"
+        "Pump port, lamp ports, and USB hub are disabled",
+        "Display lights up briefly when switched ON, then goes dim"
       ],
       causes: [
-        "Faulty internal Li-ion battery envelope, cell swelling, thermal runaway, or internal plate micro-shunts"
+        "Battery cells discharged down to Low Voltage Disconnect (LVD) protection threshold"
       ],
       checks: [
-        "Touch battery box exterior (gloved) to determine if severe local hot-spots exist. Observe for physical bowing/bloating."
+        "Verify pump, lamp, and USB ports are disabled while display lights briefly then dims.",
+        "Flip the power switch OFF and solar-charge the battery for 2–3 hours, then verify recovery."
       ],
       actions: [
-        "**IMMEDIATE FIELD SAFETY ACTION:** Advise client to stop usage instantly! Disconnect PV input and loads. Move the battery box into an open outdoor concrete surface away from dry, flammable materials."
+        "Charge battery for 2–3 hours with switch OFF."
       ],
-      supportThreshold: "Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC Or WH via Fargo."
+      cxProcedures: [
+        "Instruct the customer to charge the battery for 2–3 hours with the power switch OFF.",
+        "If unresolved after charging, escalate via Warehouse / SSC."
+      ],
+      supportThreshold: "Escalate to Warehouse / SSC if battery does not recover after 2–3 hours OFF-switch charging."
+    },
+
+    // ==================== CSB2 OPERATION, ALERTS & RESOLUTIONS ====================
+    {
+      id: "csb2-setup-runtime",
+      model: "CSB2",
+      title: "CSB2: Set-Up Guidelines, Normal LCD & Battery Runtime (~3h / ~3.5h / ~2h)",
+      symptoms: [
+        "Initial CSB2 installation setup, port verification, or customer inquiry about expected battery runtime on pump"
+      ],
+      causes: [
+        "Incorrect port plug connections (PV, 12V lights, C20 pump adaptor, GX well sensor, or TX tank sensor)",
+        "Unrealistic runtime expectations when battery was not fully charged prior to pumping"
+      ],
+      checks: [
+        "Surface Placement: Place CSB2 on a secure, central, flat surface (considering PV, bulb, and pump cables) so the LCD is easily readable.",
+        "PV Connection: Connect CSB2 MC4 (male) firmly to PV extension MC4 (female).",
+        "Lighting Jacks & Pump Power: Connect bulb cables directly to the 12V DC jacks, and connect the pump cable to the C20 plug via the C19–C14 adaptor.",
+        "Sensors: Connect the Well sensor at the GX plug and the Tank sensor at the TX plug."
+      ],
+      actions: [
+        "Verify all 5 physical connection rules (Flat surface, MC4s, 12V jacks, C20 via C19–C14, GX/TX sensors)."
+      ],
+      cxProcedures: [
+        "Share full-charge CSB2 Battery Runtimes with the customer: ~3 h on RainMaker Kubwa Max FM1, ~3.5 h on RainMaker 2S, and ~2 h on Surface Pump SR1 (assumes CSB2 is fully charged prior to running the pump).",
+        "Remind the customer to keep the CSB2 on a secure, central, flat surface where the LCD remains easily readable."
+      ],
+      supportThreshold: "Escalate to SSC / T&R if ports are correctly wired and battery fails to deliver expected runtime when fully charged."
     },
     {
-      id: "b8",
-      title: "CSB LED Screen displays blurry lines, flickers, or is blank blue",
+      id: "csb2-lcd-alerts",
+      model: "CSB2",
+      title: "CSB2: LCD Alerts — OUT: DRY RUN & OUT: TANK FULL",
       symptoms: [
-        "LCD is totally dark, dim, blurry, or showing frozen static solid blue colour",
-        "No character blocks or telemetry measurements are readable"
+        "Pump shuts off and blue LCD shows PV :|_____| B:|████| with OUT: DRY RUN",
+        "Pump shuts off and blue LCD shows PV :|_____| B:|████| with OUT: TANK FULL"
       ],
       causes: [
-        "Faulty, dirty, or dislodged internal LCD controller chips (M20 & M21)",
-        "Under-voltage disconnect deep drop, or physical screen shock damage"
+        "DRY RUN: Mechanical float switch (normally closed) opens when well water falls below the pump intake",
+        "TANK FULL: Tank float switch (usually open) closes when the storage tank fills up"
       ],
       checks: [
-        "Verify if indicators respond to switch toggling despite screen dark state."
+        "For DRY RUN: Inspect the Well sensor connected at the GX plug (normally closed float switch opens when water drops below intake); verify sensor wiring.",
+        "For TANK FULL: Inspect the Tank sensor connected at the TX plug (usually open float switch closes when tank fills); verify sensor wiring.",
+        "Ensure both power and pump switches remain ON so automatic 20-min recheck (DRY RUN) or automatic restart when tank empties (TANK FULL) works properly."
       ],
       actions: [
-        "Advise the client to flip the switch on and off for a couple of times and leave it off for 10 seconds then power it on again to hard-reset display."
+        "Verify GX well sensor and TX tank sensor connections and keep power & pump switches ON."
       ],
-      supportThreshold: "If it does not work then Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC or WH via Fargo."
+      cxProcedures: [
+        "DRY RUN: Inform the customer the well water dropped below pump intake and the pump shut off for protection. With power & pump switches ON, CSB2 rechecks every 20 minutes and restarts once the well recharges.",
+        "TANK FULL: Inform the customer their storage tank is full and CSB2 automatically restarts the pump as soon as the tank empties."
+      ],
+      supportThreshold: "Escalate to engineering / T&R if DRY RUN or TANK FULL persists with sensor disconnected/verified or float switch faulty."
     },
     {
-      id: "b9",
-      title: "Bulbs or TV Accessories refuse to power up",
+      id: "csb2-restarts",
+      model: "CSB2",
+      title: "CSB2: Device Restarts (5V USB / 12V DC / Pump Short & 90W Overload)",
       symptoms: [
-        "Lamps stay dark; television power light does not illuminate",
-        "CSB main panel holds complete normal charge indications"
+        "CSB2 restarts unexpectedly during operation when USB, 12V lighting/TV, or pump output is used"
       ],
       causes: [
-        "Faulty 12V output ports, ruptured or severely kinked bulb cables",
-        "Faulty/broken bulb Holder, fried/blown bulb elements, or faulty TV power cables"
+        "Short in 5V USB port or connected USB device",
+        "Short in 12V DC jacks or appliance cabling",
+        "Short circuit or bare wires on pump output",
+        "Overload on 12V jacks (total load exceeding 90 W)"
       ],
       checks: [
-        "Check If the 12v out cables to bulb or TV are not damaged physically.",
-        "Double check bulb contact pins inside holder sockets."
+        "Short in 5V USB port: Remove all USB and 12V connections, then test each separately to isolate the defective port or device.",
+        "Short in 12V DC jacks: Inspect connected appliances and fix any cabling shorts.",
+        "Short in pump output: Switch OFF the battery, check pump connections for shorts or bare wires, seal/repair them, and reboot.",
+        "Overload on 12V jacks: Check connected 12V wattage; if total exceeds 90 W, disconnect excess appliances."
       ],
       actions: [
-        "Clean terminal contact metals, replace bulb if internal filigree is melted."
+        "Isolate USB/12V loads, seal bare pump wires with switch OFF, and keep 12V load under 90 W."
       ],
-      supportThreshold: "If verified accessories are functional on secondary bases but fail on CSB, Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC Or WH via Fargo."
+      cxProcedures: [
+        "Instruct the customer to remove all USB and 12V connections and test each separately to isolate any faulty device.",
+        "If total 12V appliances exceed 90 W, advise the customer to disconnect additional appliances."
+      ],
+      supportThreshold: "Escalate to Warehouse / SSC if restarts persist with all USB, 12V, and pump outputs disconnected."
     },
     {
-      id: "b10",
-      title: "CSB not powering on / CSB LCD is DIM (LVD Lockout)",
+      id: "csb2-not-charging",
+      model: "CSB2",
+      title: "CSB2: Battery Not Charging (PV Bars Missing or Hidden)",
       symptoms: [
-        "CSB completely unresponsive or screen has extremely low brightness",
-        "Device does not power on even after hitting switch"
+        "PV charging bars missing on LCD with solar panel connected",
+        "Or PV bars hide once battery reaches 100% full charge"
       ],
       causes: [
-        "Possible low voltage disconnect (LVD) triggered due to deep discharge",
-        "Faulty CSB from water damage, lightning strike, or long stored periods in dark warehouses"
+        "PV not connected properly or panel shaded",
+        "Faulty solar panel (0 V measured at panel)",
+        "Reverse polarity on MC4 connectors (battery reverse polarity protection blocks charge)",
+        "Battery already fully charged (normal cutoff — PV bars hide)"
       ],
       checks: [
-        "Isolate the unit and check if there are physical split lines or water infiltration stains underneath casing."
+        "PV not connected: Check PV cables to panels and battery MC4s, ensure no shading, and measure panel voltage with a multimeter (PV bars should show on LCD).",
+        "Faulty panel: Confirm with multimeter — no voltage means the solar panel may be faulty.",
+        "Reverse polarity: Swap MC4 connectors (CSB2 has reverse polarity protection and will not charge if reversed).",
+        "Fully charged: Confirm battery bar level — when full, PV bars hide and battery cuts off panel charging normally."
       ],
       actions: [
-        "If device shut down abruptly (with the pump not connected), advise the client to escalate to the SSC/Warehouse.",
-        "If device has not been in use for a while (weeks or months), advise the client to charge the device with the switch in OFF position for 2-3 hours. If device does not power ON after charging, escalate to Warehouse.",
-        "If device shut down abruptly (with the pump connected), disconnect pump from the device then connect the device to solar panel and flip switch ON. If device powers ON without the Pump connected, try connecting another pump."
+        "Measure PV Voc with multimeter, swap MC4s if polarity is reversed, or confirm normal full-charge cutoff."
       ],
-      supportThreshold: "If it does not charge after 3 hours, Agent to escalate the case to SSC or T&R teams and advise the client to send the CSB to SSC Or WH via Fargo."
+      cxProcedures: [
+        "If battery is fully charged and PV bars hide, reassure the customer this is normal panel cutoff protection.",
+        "Guide customer to check PV MC4 connections and panel shading; arrange technician/panel replacement if panel measures zero voltage."
+      ],
+      supportThreshold: "Escalate to SSC / Warehouse if multimeter confirms healthy PV voltage & polarity on MC4s yet CSB2 refuses to charge."
+    },
+    {
+      id: "csb2-discharge-lvd-spikes",
+      model: "CSB2",
+      title: "CSB2: Fast Discharge, Stuck in LVD, Voltage Spike & Boot Mode",
+      symptoms: [
+        "Battery discharges unusually fast during normal load",
+        "Battery stuck in LVD (Low Voltage Disconnect)",
+        "Voltage spike shutdown or device stuck in Boot Mode"
+      ],
+      causes: [
+        "Fast Discharge: Battery lifespan ended, high internal temperatures (cooling fan issue), or defective cells",
+        "Stuck in LVD: Coulomb counter out of sync or faulty battery cells",
+        "Voltage Spike: Lightning surge or undersized pump cable extension (>75 m without 4 mm cable)",
+        "Stuck in Boot Mode: Temporary system boot lock needing restart"
+      ],
+      checks: [
+        "Fast Discharge: Check whether internal cooling fans are regulating battery temperature; replace battery if lifespan is over or cells are defective.",
+        "Stuck in LVD: Fully charge, then fully discharge the battery to reset the coulomb counter (if it persists, recall battery for analysis).",
+        "Voltage Spike: Install/verify external surge protection and check pump cable sizing (2.5 mm standard; extensions beyond 75 m require 4 mm power cable).",
+        "Stuck in Boot Mode: Restart the battery to reset the boot process."
+      ],
+      actions: [
+        "Check cooling fans, perform full charge-discharge cycle for coulomb reset, verify 4 mm cable >75 m, or restart battery."
+      ],
+      cxProcedures: [
+        "Fast Discharge: Advise the customer to avoid full discharge cycles for battery longevity; escalate for replacement if cells are defective or lifespan ended.",
+        "Voltage Spike: Advise customers in lightning-prone areas to disconnect the solar panel when raining.",
+        "Stuck in Boot Mode: Guide the customer to restart the battery to reset the boot process.",
+        "Stuck in LVD: If coulomb counter reset fails, arrange battery recall for analysis."
+      ],
+      supportThreshold: "Recall battery for analysis if LVD persists after full charge/discharge cycle or if defective cells / fan failure are confirmed."
+    },
+    {
+      id: "csb2-locked",
+      model: "CSB2",
+      title: "CSB2: Device Locked (Tamper, Lock Hours >34 Days, Payment Arrears)",
+      symptoms: [
+        "CSB2 is locked and disables pump / accessory operation"
+      ],
+      causes: [
+        "Unauthorised access / physical tamper triggered",
+        "Lock hours elapsed: no report on IoT platform for over 34 days",
+        "Customer account in payment arrears"
+      ],
+      checks: [
+        "Inspect CSB2 enclosure for unauthorised access / tamper.",
+        "For Lock Hours (>34 days without IoT report): physically verify a SIM card is inserted and reporting, has active data bundles, and the device has good GSM network reception."
+      ],
+      actions: [
+        "Check enclosure for tamper and verify SIM insertion, data bundles, and GSM reception."
+      ],
+      cxProcedures: [
+        "Payment arrears: Check AMT to confirm the client is not in arrears; if in arrears, advise payment.",
+        "Lock hours: Check the IoT platform — if no report for over 34 days, the device locks. Confirm SIM is inserted, reporting, has data bundles, and advise client to place unit in good network reception.",
+        "Tamper: Escalate unauthorised access / tamper cases to After Sales / SSC."
+      ],
+      supportThreshold: "Escalate to After Sales / IoT / SSC if SIM & network are verified good or tamper lock is triggered."
     }
   ],
   faqs: [
@@ -1317,24 +1438,17 @@ Fully covers the RainMaker2 (RM2S NC), RainMaker2C, RainMaker Kubwa, and Surface
 
 ---
 
-## 2. Lithium Energy Systems & CSB1 Bases
-Protective guidelines covering the ClimateSmart LiFePO4 packs and multi-socket CSB1 backup stations.
+## 2. Lithium Energy Systems (CSB1 & CSB2)
+Protective guidelines covering the ClimateSmart Battery 1 (CSB1) and ClimateSmart Battery 2 (CSB2) units.
 
-### Specifications
-- Core cell type: LFP (Lithium Iron Phosphate)
-- Nominal output: 25.6V DC, 512Wh / 1024Wh capacity scale
-- Multi-connections: 5V dual USB and 12V concentric DC outputs
+### Specifications & CSB2 Runtime
+- Core cell type: LFP (Lithium Iron Phosphate), 25.6V DC
+- CSB2 Full-Charge Pump Runtime: ~3 h (RainMaker Kubwa Max FM1), ~3.5 h (RainMaker 2S), ~2 h (Surface Pump SR1)
+- CSB2 Connections: PV MC4 (male) to PV extension MC4 (female), 12V lighting jacks, Pump to C20 via C19-C14 adaptor, Well sensor at GX plug, Tank sensor at TX plug
 
-### Troubleshooting Guide
-- **Problem**: Completely dead system (0V reading on master terminals).
-  - *Causes*: Meltdown of 40A MIDI fuse, deep discharge protection, high BMS thermal cutoff.
-  - *Actions*: Replace 40A inline automotive cartridge lines, float charge on solar panels.
-- **Problem**: Aux USB or 12V output slots fail.
-  - *Causes*: Burnt interior USB hubs, direct shorts triggering fuses.
-  - *Actions*: Disconnect shorted load appliances. Let auto-fuse cool down.
-- **Problem**: CSB Cyclical system reboot drops.
-  - *Causes*: Antenna radiation signals, output wiring shorts.
-  - *Actions*: Reconnect bulb/TV loads one-by-one to trace faults.
+### CSB1 & CSB2 Troubleshooting Summary
+- **CSB1**: Unit not powering ON (2-3 h OFF-switch charge or isolate pump), Unit not charging (test PS & panel assessment), Blank LCD rectangular bars (check 5 V LCD pins & C13 continuity for ESP32), Cycled reboot (isolate loads), DEVICE LOCKED (AMT check + 1-2 h good reception), Faulty USB hub (blue indicator off -> Warehouse), Battery reached LVD (2-3 h OFF-switch charge).
+- **CSB2**: DRY RUN / TANK FULL LCD alerts (20-min well recheck / auto-restart on empty tank), Device restarts (USB/12V/pump shorts, 90W 12V max), Not charging (MC4 polarity, faulty panel Voc, normal PV-bars hidden when full), Fast discharge / LVD coulomb reset / Voltage spikes (2.5mm std, 4mm >75m) / Boot mode restart, Device locked (Tamper, IoT >34 days lock hours, AMT arrears).
 
 ---
 

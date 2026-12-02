@@ -106,7 +106,10 @@ export async function seedInitialDatabaseIfEmpty() {
             !snap.data()?.items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX"))) ||
         (cfg.id === "controllers" &&
           (!Array.isArray(snap.data()?.troubles) ||
-            !snap.data()?.troubles.some((t: any) => t.id === "csd2-startup")));
+            !snap.data()?.troubles.some((t: any) => t.id === "csd2-startup"))) ||
+        (cfg.id === "batteries" &&
+          (!Array.isArray(snap.data()?.troubles) ||
+            !snap.data()?.troubles.some((t: any) => t.id === "csb2-setup-runtime")));
 
       if (shouldSeed) {
         try {
