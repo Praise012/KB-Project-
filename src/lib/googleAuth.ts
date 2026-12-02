@@ -1,8 +1,6 @@
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from "firebase/auth";
-import { app } from "./firebase";
+import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from "firebase/auth";
+import { auth } from "./firebase";
 import { SPARE_PARTS_EXTRA_ITEMS } from "../data/sparePartsData";
-
-export const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
 // Request Sheets read-only scope

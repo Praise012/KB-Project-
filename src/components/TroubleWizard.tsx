@@ -1,14 +1,18 @@
 import { useState, useEffect } from "react";
 import { PUMP_DATA, BATTERY_DATA, CONTROLLER_DATA } from "../data/kbData";
-import { Check, AlertCircle, Play, Layers, Radio, Wrench, Sparkles, CheckCircle, ShieldAlert, Thermometer, Zap, Award } from "lucide-react";
+import { Check, Play, Radio, Wrench, Sparkles, Headset, ClipboardCheck } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { renderFormattedText, parseSpanFormatting } from "../utils/textFormatter";
+import FalconSimulator from "./FalconSimulator";
 
 interface TroubleWizardProps {
   pumpData?: typeof PUMP_DATA;
   batteryData?: typeof BATTERY_DATA;
   controllerData?: typeof CONTROLLER_DATA;
   initialSystem?: "leds" | "pumps" | "batteries" | "controllers";
+  initialIssueId?: string;
+  initialLedCode?: string;
+  navNonce?: number;
   onSystemChange?: (sys: "leds" | "pumps" | "batteries" | "controllers") => void;
 }
 
@@ -17,22 +21,30 @@ export default function TroubleWizard({
   batteryData = BATTERY_DATA,
   controllerData = CONTROLLER_DATA,
   initialSystem = "leds",
+  initialIssueId = "",
+  initialLedCode = "",
+  navNonce = 0,
   onSystemChange,
 }: TroubleWizardProps) {
   const [activeSystem, setActiveSystem] = useState<"leds" | "pumps" | "batteries" | "controllers">(initialSystem);
-  const [selectedIssueId, setSelectedIssueId] = useState("");
+  const [selectedIssueId, setSelectedIssueId] = useState(initialIssueId);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [selectedLed, setSelectedLed] = useState<any>(null);
 
-  // Sync state if initialSystem changes externally (e.g. from App tab clicks)
+  const ledList = controllerData.ledCodes || [];
+
+  // Sync state if initialSystem or navigation target changes externally (e.g. from Universal Search)
   useEffect(() => {
     setActiveSystem(initialSystem);
-    setSelectedIssueId("");
-    setSelectedLed(null);
+    setSelectedIssueId(initialIssueId || (initialSystem === "controllers" ? "csd2-startup" : ""));
+    if (initialSystem === "leds" && initialLedCode) {
+      const matchedLed = ledList.find((l) => l.code === initialLedCode);
+      setSelectedLed(matchedLed || ledList[0] || null);
+    } else {
+      setSelectedLed(null);
+    }
     setCheckedSteps({});
-  }, [initialSystem]);
-
-  const ledList = controllerData.ledCodes || [];
+  }, [initialSystem, initialIssueId, initialLedCode, navNonce]);
 
   // Automatically select the first LED code by default if none selected
   useEffect(() => {
@@ -55,7 +67,7 @@ export default function TroubleWizard({
   // Reset selected issues / checklists on category switch
   const handleSystemChange = (sys: "leds" | "pumps" | "batteries" | "controllers") => {
     setActiveSystem(sys);
-    setSelectedIssueId("");
+    setSelectedIssueId(sys === "controllers" ? "csd2-startup" : "");
     setCheckedSteps({});
     if (sys === "leds" && ledList.length > 0) {
       setSelectedLed(ledList[0]);
@@ -284,16 +296,6 @@ export default function TroubleWizard({
                       {renderFormattedText(selectedLed.action)}
                     </div>
                   </div>
-
-                  {/* Escalate Support Banner */}
-                  <div className="bg-rose-950/15 text-rose-300 p-5 rounded-xl border border-rose-950/35 flex gap-3.5 shadow-inner">
-                    <ShieldAlert className="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5 animate-pulse" />
-                    <div className="text-[11px] leading-relaxed">
-                      <strong className="font-semibold block uppercase tracking-wider mb-1.5 text-rose-400 font-mono">SAFETY BOUNDARY STANDARD</strong>
-                      Always toggle off the physical battery switch and discharge solar connections prior to handling water line copper connections or dry-well probe hardware. If this code remains permanently frozen after re-booting, do not attempt to dismantle the sealed PCB. Escalate component for physical replacement.
-                    </div>
-                  </div>
-
                 </motion.div>
               ) : (
                 <div className="py-24 text-center text-xs text-gray-500 bg-[#0c0f0c] rounded-2xl border border-dashed border-[#1b221b] flex items-center justify-center flex-1">
@@ -307,42 +309,54 @@ export default function TroubleWizard({
 
         {/* ==================== B. CATEGORY TROUBLESHOOTING WIZARD ==================== */}
         {activeSystem !== "leds" && (
-          <div className="bg-[#0c0f0c] p-6 rounded-2xl border border-[#1b221b] space-y-6" id="wizard-engine">
+          <div className="space-y-6" id="wizard-engine">
+            {activeSystem === "controllers" && (
+              <FalconSimulator
+                onSelectIssue={(issueId) => handleIssueChange(issueId)}
+                selectedIssueId={selectedIssueId}
+              />
+            )}
+
+            <div className="bg-[#0c0f0c] p-6 rounded-2xl border border-[#1b221b] space-y-6">
             
-            {/* Header Description of Wizard tab */}
-            <div className="flex border-b border-[#1b221b] pb-4 items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider block font-mono">
-                  ACTIVE FAULT SELECTION WIZARD
-                </span>
-                <span className="text-[11px] text-gray-500 italic">Select the dynamic symptom observed below:</span>
-              </div>
-              <span className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider rounded bg-[#111611] text-[#139c49] border border-[#1c241c] font-mono">
-                {activeSystem} DB CONNECTED
-              </span>
-            </div>
+            {activeSystem !== "controllers" && (
+              <>
+                {/* Header Description of Wizard tab */}
+                <div className="flex border-b border-[#1b221b] pb-4 items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider block font-mono">
+                      ACTIVE FAULT SELECTION WIZARD
+                    </span>
+                    <span className="text-[11px] text-gray-500 italic">Select the dynamic symptom observed below:</span>
+                  </div>
+                  <span className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider rounded bg-[#111611] text-[#139c49] border border-[#1c241c] font-mono">
+                    {activeSystem} DB CONNECTED
+                  </span>
+                </div>
 
-            {/* Step 1: Active Fault Dropdown Picker */}
-            <div className="space-y-2 max-w-xl">
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block font-mono">
-                Select Observed Symptom / Fault
-              </label>
-              <select
-                value={selectedIssueId}
-                onChange={(e) => handleIssueChange(e.target.value)}
-                className="w-full p-3.5 border border-[#1b221b] rounded-xl bg-[#080d09] text-gray-250 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500 cursor-pointer text-white shadow-inner"
-                id="fault-selector-dropdown"
-              >
-                <option value="" className="text-gray-500">-- Click to choose observed issue --</option>
-                {currentCategory.troubles.map((tr) => (
-                  <option key={tr.id} value={tr.id} className="text-gray-250 bg-[#0c0f0c] py-2">
-                    {tr.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {/* Step 1: Active Fault Dropdown Picker (Pump & Battery Systems) */}
+                <div className="space-y-2 max-w-xl">
+                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block font-mono">
+                    Select Observed Symptom / Fault
+                  </label>
+                  <select
+                    value={selectedIssueId}
+                    onChange={(e) => handleIssueChange(e.target.value)}
+                    className="w-full p-3.5 border border-[#1b221b] rounded-xl bg-[#080d09] text-gray-250 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500 cursor-pointer text-white shadow-inner"
+                    id="fault-selector-dropdown"
+                  >
+                    <option value="" className="text-gray-500">-- Click to choose observed issue --</option>
+                    {currentCategory.troubles.map((tr) => (
+                      <option key={tr.id} value={tr.id} className="text-gray-250 bg-[#0c0f0c] py-2">
+                        {tr.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
 
-            {/* Step 2: Show Active Diagnostic Guide (HIGHLY NOTICEABLE & POWERFUL) */}
+            {/* Step 2: Show Active Diagnostic Guide */}
             <AnimatePresence mode="wait">
               {activeIssue ? (
                 <motion.div
@@ -350,11 +364,11 @@ export default function TroubleWizard({
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -15 }}
-                  className="space-y-6 border-t border-[#121a12] pt-6"
+                  className={`space-y-6 ${activeSystem !== "controllers" ? "border-t border-[#121a12] pt-6" : ""}`}
                   id="active-fault-panel"
                 >
                   <div className="bg-[#121612]/35 border border-[#1c241c] rounded-2xl p-5 shadow-sm">
-                    <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest block mb-1 font-mono">SYSTEM FAULT IDENTIFIED</span>
+                    <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest block mb-1 font-mono">MATCHED SYSTEM FAULT</span>
                     <h3 className="text-lg font-serif font-medium text-white">
                       {activeIssue.title}
                     </h3>
@@ -393,93 +407,176 @@ export default function TroubleWizard({
                     </div>
                   </div>
 
-                  {/* Checkpoints Checklist & Interactive Progress Tracker (HIGH-ACCURACY / STRETCH GOAL) */}
-                  <div className="bg-[#0e120e] p-6 rounded-2xl border border-[#1c241c] space-y-4 shadow-xl relative overflow-hidden">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-[#1c241c]">
-                      <div>
-                        <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block font-mono">
-                          ON-SITE TROUBLESHOOTING CHECKPOINTS
-                        </span>
-                        <p className="text-[11px] text-gray-500 mt-0.5">
-                          Follow each electrical/mechanical diagnostic sequence below and record success.
-                        </p>
-                      </div>
-                      
-                      {/* Completed Progress Box */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-400 font-medium font-mono">{completedSteps}/{totalSteps} Completed</span>
-                        <div className="w-16 h-16 rounded-full bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-center font-bold text-xs text-emerald-400 font-mono shadow-inner">
-                          {progressPercent}%
+                  {/* Falcon CSD Two-Track Troubleshooting: CX Procedures FIRST, then Engineer Troubleshooting (Tick to 100%) */}
+                  {activeSystem === "controllers" && (
+                    <div className="space-y-6">
+                      {/* 1. CX Procedures (Customer Guidance, Internal Systems & Escalations) */}
+                      {activeIssue.cxProcedures && activeIssue.cxProcedures.length > 0 && (
+                        <div className="bg-[#0e120e] p-6 rounded-2xl border border-amber-500/25 space-y-4 shadow-xl" id="cx-procedures-panel">
+                          <div className="border-b border-[#1c241c] pb-3">
+                            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                              <Headset className="w-4 h-4" />
+                              CX PROCEDURES
+                            </span>
+                            <p className="text-[11px] text-gray-400 mt-0.5">
+                              Customer instructions, internal system verifications (AMT, Pump Metrics, JSF), and escalation workflows.
+                            </p>
+                          </div>
+
+                          <ul className="space-y-3">
+                            {activeIssue.cxProcedures.map((proc, idx) => (
+                              <li
+                                key={idx}
+                                className="p-3.5 rounded-xl border border-[#1c221c] bg-[#0c100c]/40 flex items-start gap-3 text-xs text-gray-200 leading-relaxed"
+                              >
+                                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold text-[10px] shrink-0 mt-0.5">
+                                  CX {idx + 1}
+                                </span>
+                                <span>{parseSpanFormatting(proc)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* 2. Engineer Troubleshooting (Manual Work / Physical Fixes with Ticks to 100%) */}
+                      <div className="bg-[#0e120e] p-6 rounded-2xl border border-[#1c241c] space-y-4 shadow-xl relative overflow-hidden" id="engineer-troubleshooting-panel">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1c241c]">
+                          <div>
+                            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                              <ClipboardCheck className="w-4 h-4" />
+                              ENGINEER TROUBLESHOOTING
+                            </span>
+                            <p className="text-[11px] text-gray-400 mt-0.5">
+                              Physical checks, wiring, sensor cleaning, and configuration steps. Tick each step below to verify completion up to 100%.
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-xs text-gray-400 font-medium font-mono">
+                              {completedSteps}/{totalSteps} Steps
+                            </span>
+                            <div
+                              className={`px-3.5 py-2 rounded-xl border flex items-center justify-center font-bold text-sm font-mono shadow-inner transition-colors ${
+                                progressPercent === 100
+                                  ? "bg-emerald-500/20 border-emerald-500 text-emerald-400"
+                                  : "bg-emerald-500/5 border-emerald-500/20 text-emerald-400"
+                              }`}
+                              id="engineer-progress-percent"
+                            >
+                              {progressPercent}%
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Animated Progress Bar 0% -> 100% */}
+                        <div className="w-full bg-[#1c241c] h-2.5 rounded-full overflow-hidden shadow-inner">
+                          <motion.div
+                            className="h-full bg-emerald-500 shadow-lg shadow-emerald-500/50"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${progressPercent}%` }}
+                            transition={{ duration: 0.35, ease: "easeOut" }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+                          {activeIssue.checks.map((check, index) => {
+                            const isChecked = !!checkedSteps[index];
+                            return (
+                              <div
+                                key={index}
+                                onClick={() => toggleCheck(index)}
+                                className={`p-4 rounded-xl border flex items-start gap-3.5 cursor-pointer select-none transition-all ${
+                                  isChecked
+                                    ? "border-emerald-600 bg-[#0e1c12] text-white shadow-[0_0_12px_rgba(19,156,73,0.12)] ring-1 ring-emerald-500/20"
+                                    : "border-[#1c221c] bg-[#0c100c]/40 hover:bg-[#111611]/55"
+                                }`}
+                                id={`engineer-step-btn-${index}`}
+                              >
+                                <div
+                                  className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
+                                    isChecked
+                                      ? "bg-emerald-600 border-emerald-600 text-white"
+                                      : "border-[#252f25] bg-[#080c08]"
+                                  }`}
+                                >
+                                  {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                </div>
+                                <div className={`text-xs leading-relaxed font-semibold ${isChecked ? "text-white" : "text-gray-300"}`}>
+                                  <strong className="text-amber-500 font-extrabold mr-1.5 font-mono">
+                                    STEP {index + 1}:
+                                  </strong>
+                                  {parseSpanFormatting(check)}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
+                  )}
 
-                    {/* Custom Animated Progress Bar */}
-                    <div className="w-full bg-[#1c241c] h-2 rounded-full overflow-hidden shadow-inner">
-                      <motion.div
-                        className="h-full bg-emerald-500 shadow-lg shadow-emerald-500/50"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${progressPercent}%` }}
-                        transition={{ duration: 0.35, ease: "easeOut" }}
-                      ></motion.div>
-                    </div>
-
-                    {/* Steps Checkers lists */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2">
-                      {activeIssue.checks.map((check, index) => {
-                        const isChecked = !!checkedSteps[index];
-                        return (
-                          <div
-                            key={index}
-                            onClick={() => toggleCheck(index)}
-                            className={`p-4 rounded-xl border flex items-start gap-3.5 cursor-pointer select-none transition-all ${
-                              isChecked
-                                ? "border-emerald-600 bg-[#0e1c12] text-white shadow-[0_0_12px_rgba(19,156,73,0.12)] ring-1 ring-emerald-500/20"
-                                : "border-[#1c221c] bg-[#0c100c]/30 hover:bg-[#111611]/55"
-                            }`}
-                            id={`checkpoint-btn-${index}`}
-                          >
-                            <div className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
-                              isChecked ? "bg-emerald-600 border-emerald-600 text-white" : "border-[#252f25] bg-[#080c08]"
-                            }`}>
-                              {isChecked && <Check className="w-4 h-4 stroke-[3]" />}
-                            </div>
-                            <div className={`text-xs leading-relaxed font-semibold ${isChecked ? "text-white" : "text-gray-300"}`}>
-                              <strong className="text-amber-500 font-extrabold mr-1.5 font-mono">STEP {index + 1}:</strong> {parseSpanFormatting(check)}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Recommended Action Card (MADE NOTICEABLE) */}
-                  <div className="bg-[#16120e] p-6 rounded-2xl border border-amber-500/30 shadow-[0_0_20px_rgba(242,101,34,0.06)] space-y-4">
-                    <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest block font-mono border-b border-amber-550/15 pb-2">
-                      🛠️ RECOMMEND SYSTEM RESOLUTION STEPS
-                    </span>
-                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {activeIssue.actions.map((act, i) => (
-                        <li key={i} className="text-xs text-gray-200 font-medium leading-relaxed flex items-start gap-4">
-                          <span className="bg-[#1b1612] border border-amber-500/35 text-amber-500 text-xs w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 font-bold mt-0.5 shadow-sm">
-                            {i + 1}
+                  {/* Temporarily hidden from display for Pump Systems & Batteries — kept in code */}
+                  {activeSystem !== "controllers" && false && (
+                    <div className="bg-[#0e120e] p-6 rounded-2xl border border-[#1c241c] space-y-4 shadow-xl relative overflow-hidden">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-[#1c241c]">
+                        <div>
+                          <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block font-mono">
+                            ON-SITE TROUBLESHOOTING CHECKPOINTS
                           </span>
-                          <span className="flex-1 mt-0.5">{renderFormattedText(act)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                          <p className="text-[11px] text-gray-500 mt-0.5">
+                            Follow each electrical/mechanical diagnostic sequence below and record success.
+                          </p>
+                        </div>
+                        
+                        {/* Completed Progress Box */}
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-gray-400 font-medium font-mono">{completedSteps}/{totalSteps} Completed</span>
+                          <div className="w-16 h-16 rounded-full bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-center font-bold text-xs text-emerald-400 font-mono shadow-inner">
+                            {progressPercent}%
+                          </div>
+                        </div>
+                      </div>
 
-                  {/* Safety Boundary Escalation Support (HIGHLY NOTICEABLE & DESTRUCT-PROOF WARNING CARD) */}
-                  <div className="bg-rose-955/15 bg-[#1b0d0d] text-rose-300 p-6 rounded-2xl border border-rose-500/30 flex gap-4 shadow-xl">
-                    <ShieldAlert className="w-6.5 h-6.5 text-rose-500 flex-shrink-0 mt-0.5 animate-pulse" />
-                    <div className="text-xs leading-relaxed font-semibold">
-                      <strong className="font-extrabold block uppercase tracking-widest mb-2 text-rose-400 font-mono">
-                        Support SLA Boundary / Escort support Threshold
-                      </strong>
-                      {renderFormattedText(activeIssue.supportThreshold)}
+                      {/* Custom Animated Progress Bar */}
+                      <div className="w-full bg-[#1c241c] h-2 rounded-full overflow-hidden shadow-inner">
+                        <motion.div
+                          className="h-full bg-emerald-500 shadow-lg shadow-emerald-500/50"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progressPercent}%` }}
+                          transition={{ duration: 0.35, ease: "easeOut" }}
+                        ></motion.div>
+                      </div>
+
+                      {/* Steps Checkers lists */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2">
+                        {activeIssue.checks.map((check, index) => {
+                          const isChecked = !!checkedSteps[index];
+                          return (
+                            <div
+                              key={index}
+                              onClick={() => toggleCheck(index)}
+                              className={`p-4 rounded-xl border flex items-start gap-3.5 cursor-pointer select-none transition-all ${
+                                isChecked
+                                  ? "border-emerald-600 bg-[#0e1c12] text-white shadow-[0_0_12px_rgba(19,156,73,0.12)] ring-1 ring-emerald-500/20"
+                                  : "border-[#1c221c] bg-[#0c100c]/30 hover:bg-[#111611]/55"
+                              }`}
+                              id={`checkpoint-btn-${index}`}
+                            >
+                              <div className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
+                                isChecked ? "bg-emerald-600 border-emerald-600 text-white" : "border-[#252f25] bg-[#080c08]"
+                              }`}>
+                                {isChecked && <Check className="w-4 h-4 stroke-[3]" />}
+                              </div>
+                              <div className={`text-xs leading-relaxed font-semibold ${isChecked ? "text-white" : "text-gray-300"}`}>
+                                <strong className="text-amber-500 font-extrabold mr-1.5 font-mono">STEP {index + 1}:</strong> {parseSpanFormatting(check)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                 </motion.div>
               ) : (
@@ -489,6 +586,7 @@ export default function TroubleWizard({
               )}
             </AnimatePresence>
 
+            </div>
           </div>
         )}
 

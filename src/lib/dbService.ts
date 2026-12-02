@@ -1,13 +1,14 @@
-import { 
-  db, 
-  doc, 
-  getDoc, 
-  setDoc, 
-  collection, 
-  getDocs, 
-  deleteDoc, 
-  updateDoc, 
-  onSnapshot 
+import {
+  auth,
+  db,
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  getDocs,
+  deleteDoc,
+  updateDoc,
+  onSnapshot
 } from "./firebase";
 import { 
   PUMP_DATA, 
@@ -55,12 +56,15 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: null,
-      email: null,
-      emailVerified: null,
-      isAnonymous: null,
-      tenantId: null,
-      providerInfo: []
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo: auth.currentUser?.providerData?.map((provider) => ({
+        providerId: provider.providerId,
+        email: provider.email,
+      })) || []
     },
     operationType,
     path
@@ -94,7 +98,15 @@ export async function seedInitialDatabaseIfEmpty() {
         return;
       }
 
-      const shouldSeed = !snap.exists() || (cfg.id === "kits" && (!snap.data()?.items || snap.data()?.items.length < KITS_DATA.length || !snap.data()?.items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX")));
+      const shouldSeed =
+        !snap.exists() ||
+        (cfg.id === "kits" &&
+          (!snap.data()?.items ||
+            snap.data()?.items.length < KITS_DATA.length ||
+            !snap.data()?.items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX"))) ||
+        (cfg.id === "controllers" &&
+          (!Array.isArray(snap.data()?.troubles) ||
+            !snap.data()?.troubles.some((t: any) => t.id === "csd2-startup")));
 
       if (shouldSeed) {
         try {

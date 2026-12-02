@@ -28,6 +28,7 @@ import {
   updateUserCredential 
 } from "../lib/dbService";
 import FormattingInput from "./FormattingInput";
+import firebaseConfig from "../../firebase-applet-config.json";
 
 interface AdminPanelProps {
   currentUser: UserCredential | null;
@@ -1520,7 +1521,7 @@ export default function AdminPanel({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <a
-                      href="https://console.firebase.google.com/project/gen-lang-client-0290268553/authentication"
+                      href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="bg-amber-600/5 hover:bg-amber-600/10 border border-amber-500/20 hover:border-amber-500/40 p-5 rounded-xl transition-all cursor-pointer flex flex-col justify-between space-y-4 group"
@@ -1543,7 +1544,7 @@ export default function AdminPanel({
                     </a>
 
                     <a
-                      href="https://console.firebase.google.com/project/gen-lang-client-0290268553/firestore/databases/ai-studio-f22182d1-a2ef-4049-b55d-447091ec1558"
+                      href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="bg-emerald-600/5 hover:bg-emerald-600/10 border border-emerald-500/20 hover:border-emerald-500/40 p-5 rounded-xl transition-all cursor-pointer flex flex-col justify-between space-y-4 group"

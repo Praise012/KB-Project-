@@ -1,3 +1,13 @@
+export interface FalconScreenDepiction {
+  id: string;
+  label: string;
+  screenText: string;
+  ledColor: "off" | "blue" | "red" | "green";
+  ledBlinking?: boolean;
+  badge: string;
+  caption: string;
+}
+
 export interface TroubleItem {
   id: string;
   title: string;
@@ -5,6 +15,8 @@ export interface TroubleItem {
   causes: string[];
   checks: string[];
   actions: string[];
+  cxProcedures?: string[];
+  falconScreens?: FalconScreenDepiction[];
   supportThreshold: string;
 }
 
@@ -604,233 +616,419 @@ export const CONTROLLER_DATA: CategoryData = {
   ],
   troubles: [
     {
-      id: "c1",
-      title: "No display or LED illumination (Controller appears offline)",
+      id: "csd2-startup",
+      title: "CSD2 (Falcon): Start-Up Checks, Power-Up Sequence & Subscription Displays",
       symptoms: [
-        "Blank LCD screen, no backlight",
-        "No LEDs illuminate when power switches are flipped",
-        "Does not register on local SunCulture installer bluetooth application"
+        "Controller and display remain completely off when PV solar panel is not connected (no power button on unit)",
+        "Upon PV connection, display shows BOOTING followed by Pump Configuration (CFG-1 or CFG-3) and subscription status",
+        "Display shows OFFLINE with Blue top-right LED when SIM has not yet connected to network",
+        "Subscription screen shows LOCKED (arrears/JSF), 014 DAYS (active PAYG countdown), or SUNCULTR (cash / paid-off)"
       ],
       causes: [
-        "Power cable from battery disconnected or severely corroded",
-        "Battery is deeply depleted (<18V) below the minimum switch-on threshold",
-        "Internal system CPU is locked up in a corrupted firmware state",
-        "Toggle power switch manual contact leaf is broken"
+        "PV not connected: normal Controller OFF state (display & top-right LED stay off)",
+        "Initial GSM connection pending or weak cellular signal causing OFFLINE screen",
+        "Low sunlight or shaded PV panels causing Blue LED when Pump ON is pressed",
+        "Account in arrears or incomplete JSF causing LOCKED state, or hardware fault causing Red LED on Pump ON"
       ],
       checks: [
-        "Measure the incoming voltage from the battery harness. It should be > 18V.",
-        "Verify the battery-to-controller connection pins are uncorroded and fully clipped in place.",
-        "Perform a full power-cycle: Disconnect solar and battery cables completely, wait 60 seconds, reconnect battery FIRST, and then solar second."
+        "Verify PV solar input connection: CSD2 has no power button; controller, top-right LED, and display stay OFF until PV is connected.",
+        "Confirm power-up sequence after connecting PV: display turns ON showing BOOTING (top-right LED remains off), then displays active Pump Configuration (CFG-1 for RM2SNC, SM1, C-Kubwa Old; CFG-3 for FM1 Kubwa 7.5, FR2 Kubwa 3.5).",
+        "Confirm pre-installed SIM card and antennas connect: if top-right LED is Blue and display shows OFFLINE, physically relocate the unit to a better cellular connectivity area.",
+        "Press the green Pump ON push button and inspect top-right LED: Green LED = no fault; Blue LED = low power (check for low sun or shaded panels); Red LED = fault detected."
       ],
       actions: [
-        "Clean power harness push pin contacts with electrical element cleaner.",
-        "Plug in active 32V solar array to solar charging port to force boot the processor on solar power logic.",
-        "Replace the battery harness cable assembly if mechanical wire break is found."
+        "Verify PV power-up sequence and active CFG profile at boot.",
+        "Relocate unit out of signal shielding if OFFLINE persists."
       ],
-      supportThreshold: "Contact SunCulture support if battery voltage is 24V+ but the controller terminal shows zero activity and refuses to light up even after deep hardware reset, indicating a critical PCB hardware failure."
+      cxProcedures: [
+        "Subscription Display — LOCKED: Confirm on AMT whether the client has paid. For new installations, ensure the Job Satisfaction Form (JSF) is completed.",
+        "Subscription Display — 014 DAYS (PAYG example): Inform the customer their days count down daily and the device locks at 0 DAYS without a new subscription payment.",
+        "Subscription Display — SUNCULTR: Cash / paid-off device; confirm it should never lock.",
+        "If display shows OFFLINE with Blue LED, instruct the customer to move the unit to an area with better cellular connectivity.",
+        "If pressing Pump ON shows a Blue LED, reassure the customer it means low power (low sun or shaded panels) and resolves itself when sunlight improves or shade is removed.",
+        "If pressing Pump ON shows a Red LED, consult and escalate to Aftersales."
+      ],
+      falconScreens: [
+        {
+          id: "off",
+          label: "Controller OFF",
+          screenText: "",
+          ledColor: "off",
+          badge: "PV Not Connected",
+          caption: "No power button. Controller, top-right LED, and display stay off until PV is connected."
+        },
+        {
+          id: "booting",
+          label: "BOOTING",
+          screenText: "BOOTING",
+          ledColor: "off",
+          badge: "Startup Sequence",
+          caption: "PV connected. Controller turns on and boots with top-right LED off and display on."
+        },
+        {
+          id: "cfg3",
+          label: "CFG-3",
+          screenText: "CFG-3",
+          ledColor: "off",
+          badge: "Pump Configuration",
+          caption: "Boot config check: CFG-1 (RM2SNC, SM1, Old C-Kubwa) or CFG-3 (FM1 7.5, FR2 3.5)."
+        },
+        {
+          id: "payg",
+          label: "014 DAYS",
+          screenText: "014 DAYS",
+          ledColor: "blue",
+          badge: "Active PAYG Client",
+          caption: "Days countdown. Device locks automatically at 0 DAYS without a new subscription."
+        },
+        {
+          id: "suncultr",
+          label: "SUNCULTR",
+          screenText: "SUNCULTR",
+          ledColor: "green",
+          badge: "Cash / Paid Off",
+          caption: "Paid-off device. Should never lock; Green LED when Pump ON runs with no fault."
+        },
+        {
+          id: "offline",
+          label: "OFFLINE",
+          screenText: "OFFLINE",
+          ledColor: "blue",
+          badge: "Not Yet Connected",
+          caption: "SIM & antennas pre-installed; move to a better GSM connectivity area."
+        }
+      ],
+      supportThreshold: "Consult Aftersales if pressing Pump ON illuminates a Red LED."
     },
     {
-      id: "c2",
-      title: "Error Active: Short Circuit / Motor Jam (Rapid Red Blinks)",
+      id: "csd2-pump-config",
+      title: "CSD2 (Falcon): Pump Configuration (Profiles CFG-1 to CFG-4 & Switching)",
       symptoms: [
-        "Rapid flashing red light active",
-        "Pump starts for 1 second, jerks, then stops immediately",
-        "Controller emits low high-frequency coil whine"
+        "Controller displays the wrong CFG profile at boot for the installed pump model",
+        "Pump triggers LOWPOWER, !CONPUMP, or !PUMP due to mismatched configuration (e.g., FM1 running on Config 1 instead of Config 3)"
       ],
       causes: [
-        "Direct water ingress in the electric wire splice inside the borehole",
-        "Submersed wire cable has been crushed, scraped against casing, or cut",
-        "Pump impellers locked by sand grits, pebble jam, or thick biological sediment"
+        "Controller left on default Config 1 when paired with Kubwa FM1 (7.5) or FR2 (3.5), or vice versa",
+        "Push button released before the full 65–67 second hold duration during screen flicker",
+        "PV not disconnected for 2 minutes after switching, preventing configuration save"
       ],
       checks: [
-        "Disconnect pump from the controller. Measure resistance between three motor terminals. Balanced phase readings should exist. If any phase shows 0 ohms to another, there is a copper line short.",
-        "Measure insulation resistance from motor lines to the earth ground wire. Ground resistance must be >10 Megohms.",
-        "Check pump impeller rotational shaft freedom by manually inserting a flat screwdriver into bottom motor slot."
+        "Confirm required pump profile: Falcon has 4 configurations (Config 1 to 4); Config 1 (Hydromax, RM2S-NC, Old C-Kubwa) and Config 3 (FM1 7.5, FR2 3.5) serve current pump line-ups.",
+        "Step 1: Press and hold the push button continuously for 65 seconds (65 to 67 s) using a stopwatch. Do not release even if the screen flickers — releasing early will not change the config.",
+        "Step 2: Verify the display changes from CFG-1 to CFG-2 (next profile).",
+        "Step 3: Release the button, then press and hold for another 65 s; release when the display shows the target configuration (e.g., CFG-3).",
+        "Step 4: Disconnect PV solar input, wait 2 full minutes for the display to go completely off, then reconnect PV and confirm the active config shows at boot."
       ],
       actions: [
-        "Pull the pump and strip back the waterproof heat-shrink. Redo the 3-wire splice using high-grade vulcanizing self-amalgamating waterproof joint tape.",
-        "If shaft is stiff, back-flush pump with highly pressurized clean water, spin shaft manually to break sand grains, and re-test.",
-        "Replace the submersed electrical drop cable if scrape is found."
+        "Cycle through CFG-1 to CFG-4 using 65–67s stopwatch-timed holds and save via 2-minute PV disconnect."
       ],
-      supportThreshold: "Contact SunCulture support if the Rapid Red Blink persists when the pump wire is completely unplugged from the controller terminals. This indicates the MPPT integrated switching mosfets have shorted internally under overload strain."
+      cxProcedures: [
+        "Verify the customer's exact pump model (Hydromax/RM2S-NC/Old C-Kubwa = Config 1; FM1 7.5 / FR2 3.5 = Config 3) before guiding a configuration change.",
+        "Instruct the operator to use a stopwatch and hold through screen flicker for the full 65–67 seconds, then disconnect PV for 2 minutes to save.",
+        "Escalate to After Sales if the configuration fails to change or fails to persist after reboot."
+      ],
+      falconScreens: [
+        {
+          id: "cfg1",
+          label: "CFG-1",
+          screenText: "CFG-1",
+          ledColor: "off",
+          badge: "Profile 1",
+          caption: "Hydromax, RM2S-NC, Old C-Kubwa."
+        },
+        {
+          id: "cfg2",
+          label: "CFG-2",
+          screenText: "CFG-2",
+          ledColor: "off",
+          badge: "Step 2 Transition",
+          caption: "Shown after first 65–67 s hold. Release and hold 65 s again to reach CFG-3."
+        },
+        {
+          id: "cfg3",
+          label: "CFG-3",
+          screenText: "CFG-3",
+          ledColor: "off",
+          badge: "Profile 3",
+          caption: "FM1 (Kubwa 7.5) and FR2 (Kubwa 3.5)."
+        },
+        {
+          id: "cfg4",
+          label: "CFG-4",
+          screenText: "CFG-4",
+          ledColor: "off",
+          badge: "Profile 4",
+          caption: "Fourth configuration slot; disconnect PV 2 minutes to save any change."
+        }
+      ],
+      supportThreshold: "Escalate to After Sales if configuration cannot be updated or reverts after PV reboot."
     },
     {
-      id: "c3",
-      title: "GSM Network Failure / Diagnostic Sync Not Transmitting",
+      id: "csd2-blue-leds",
+      title: "CSD2 (Falcon): Blue LED Codes — DRYWELL, TANKFULL & LOWPOWER (Low Priority)",
       symptoms: [
-        "Historical solar battery dashboard has stopped receiving telemetry updates",
-        "Mobile App refuses to sync data, showing 'Offline' / 'Disconnected'",
-        "Controller status led indicates cellular connection unsuccessful"
+        "Top-right status LED is Blue (Low Priority indicator)",
+        "Display reads DRYWELL, TANKFULL, or LOWPOWER and pump pauses"
       ],
       causes: [
-        "No cellular coverage (antenna shielded or located in a valley terrain with zero signal)",
-        "Internal SIM card corroded or dislodged from the holder board",
-        "Antenna connector loose or corroding due to humidity leakage",
-        "GPRS network balance depleted"
+        "DRYWELL: Well is dry / pump cannot access water; dirty dry-run sensor; loose or faulty sensor cable (Note: DR sensors go only to submersible-pump clients — disabled for surface pumps)",
+        "TANKFULL: Customer tank is full; dirty tank-full sensor; improperly installed or faulty tank-full sensor",
+        "LOWPOWER: Low sunshine / cloudy weather; shadowed or dirty solar panels; wrong controller pump configuration (e.g., FM1 on Config 1 instead of Config 3)"
       ],
       checks: [
-        "Confirm if standard cellphones can receive a normal cellular signal at the site location.",
-        "Check the controller IP rating seals. If moisture sits behind the transparent front panels, humidity has leaked into the internal GPRS board."
+        "DRYWELL: Confirm pump type (DR sensors apply only to submersible-pump clients and are disabled on surface pumps) and inspect the dry-run sensor for dirt or mineral build-up.",
+        "DRYWELL: Verify the dry-run sensor cable is firmly connected to the controller and confirm the sensor is not faulty.",
+        "TANKFULL: Inspect the tank-full sensor for dirt, ensure it is properly installed inside the storage tank, and verify it is not faulty.",
+        "LOWPOWER: Check solar panels for shadows or accumulated dust/dirt; clean panels and remove any nearby shading.",
+        "LOWPOWER: Check boot pump configuration; if mismatched (e.g., FM1 on Config 1 instead of Config 3), switch to the correct CFG using the 65 s Pump Configuration procedure."
       ],
       actions: [
-        "Mount the controller unit higher up on the solar platform support frame to escape nearby building shielding.",
-        "Unscrew front IP-rated seal cover, carefully inspect GPRS SIM tray position, un-clip SIM, wipe contacts clean with standard eraser, and securely re-seat SIM in the terminal guide slot.",
-        "Perform wireless network reset via SunCulture diagnostic application command option."
+        "Clean dry-run / tank-full sensors, verify sensor wiring, clean shaded/dirty PV panels, or correct CFG profile."
       ],
-      supportThreshold: "Contact SunCulture support to check network package provisioning state or replace the cellular module logic component."
+      cxProcedures: [
+        "DRYWELL: Inform the customer the well is dry and the device automatically waits 20 minutes before retrying; verify whether they have a submersible pump (DR sensors do not apply to surface pumps).",
+        "TANKFULL: Inform the customer their tank is full and the device waits 20 minutes before retrying automatically.",
+        "LOWPOWER: Advise the customer to wait for cloudy conditions to clear, or clean dusty panels and remove shade."
+      ],
+      falconScreens: [
+        {
+          id: "drywell",
+          label: "DRYWELL",
+          screenText: "DRYWELL",
+          ledColor: "blue",
+          badge: "Blue LED (Low Priority)",
+          caption: "Well is dry or DR sensor dirty/disconnected. Waits 20 min before retrying (submersible only)."
+        },
+        {
+          id: "tankfull",
+          label: "TANKFULL",
+          screenText: "TANKFULL",
+          ledColor: "blue",
+          badge: "Blue LED (Low Priority)",
+          caption: "Customer tank is full or tank sensor dirty/faulty. Waits 20 min before retrying."
+        },
+        {
+          id: "lowpower",
+          label: "LOWPOWER",
+          screenText: "LOWPOWER",
+          ledColor: "blue",
+          badge: "Blue LED (Low Priority)",
+          caption: "Low sun, shaded/dirty panels, or wrong CFG (e.g., FM1 on CFG-1 instead of CFG-3)."
+        }
+      ],
+      supportThreshold: "Refer persistent DRYWELL, TANKFULL, or LOWPOWER errors with confirmed healthy site conditions to After Sales / T&R."
     },
     {
-      id: "c4",
-      title: "CSD Controller: LEDs do not display when unit is switched ON",
+      id: "csd2-tamper-update-sleep",
+      title: "CSD2 (Falcon): !TAMPER, UPDATING & Sleep Mode",
       symptoms: [
-        "No LED indicators, complete failure to ignite display or indicators on solar activation",
-        "System appears dead despite solar illumination levels"
+        "!TAMPER displayed on screen with Red top-right LED; pump refuses to run",
+        "UPDATING displayed on screen while background OTA firmware update runs",
+        "Sleep mode: display goes completely blank while pump continues running despite PV connected, and push button is unresponsive"
       ],
       causes: [
-        "Faulty CSD main toggle switch contact plates",
-        "High solar panel configuration exceeding maximum CSD input limits (input overvoltage lockout)",
-        "Loose PV screw block, loosely connected PV MC4 cables, or moisture build-up inside CSD causing water damage"
+        "!TAMPER: Controller enclosure tampered with, triggering permanent tamper lockout",
+        "UPDATING: Over-the-Air (OTA) firmware update running in background (requires good GSM signal and reboot, completes under 20 min)",
+        "Sleep mode: Display/UI sleep lock where pump continues running but screen stays blank and push button ignores presses"
       ],
       checks: [
-        "Confirm solar (PV) input voltage registers normal open circuit range (<55V DC).",
-        "Visually inspect terminal rows for loose green block wire inserts."
+        "!TAMPER: Inspect controller casing, seals, and mounting screws for physical opening or tampering damage (do not attempt field bypass).",
+        "UPDATING: Confirm PV remains connected in an area with good GSM signal and wait under 20 minutes for OTA completion and automatic reboot before pressing Pump ON.",
+        "Sleep mode: Verify PV is connected and confirm whether the pump is running while display remains blank and push button is unresponsive; record observations for After Sales."
       ],
       actions: [
-        "Verify and ensure PV (Solar panel) inputs are plugged in properly.",
-        "Tighten the screw terminals if wire play is detected."
+        "Allow OTA updates up to 20 min with strong GSM signal; escalate !TAMPER and Sleep mode to After Sales."
       ],
-      supportThreshold: "Agent to escalate the case to SSC or T&R teams and advise the client to send the component to SSC OF WH (Warehouse) via Fargo."
+      cxProcedures: [
+        "!TAMPER (Red): Inform the customer the device is tampered and the pump will not run; contact and escalate immediately to the After Sales team.",
+        "UPDATING: Instruct the customer to wait before turning the pump on — the OTA update runs in the background, needs good GSM signal and a reboot, and finishes in under 20 minutes.",
+        "Sleep mode: When display goes blank with pump running despite PV connected and unresponsive push button, escalate / contact After Sales."
+      ],
+      falconScreens: [
+        {
+          id: "tamper",
+          label: "!TAMPER",
+          screenText: "!TAMPER",
+          ledColor: "red",
+          badge: "Red LED — Tamper Lock",
+          caption: "Device is tampered; pump will not run. Contact the After Sales team."
+        },
+        {
+          id: "updating",
+          label: "UPDATING",
+          screenText: "UPDATING",
+          ledColor: "off",
+          badge: "OTA Background Update",
+          caption: "Wait before turning pump on. Needs reboot & good GSM signal; finishes in under 20 min."
+        },
+        {
+          id: "sleep",
+          label: "Sleep Mode",
+          screenText: "",
+          ledColor: "off",
+          badge: "Blank Display / Running",
+          caption: "Display goes blank with pump running despite PV connected; button unresponsive. Contact After Sales."
+        }
+      ],
+      supportThreshold: "Contact the After Sales team for all !TAMPER and Sleep mode cases."
     },
     {
-      id: "c5",
-      title: "Three LEDs blinking simultaneously with the sensor connected",
+      id: "csd2-pump-errors",
+      title: "CSD2 (Falcon): Pump Error Codes (!CONPUMP & !PUMP)",
       symptoms: [
-        "Three warning LEDs flash together in steady cycles",
-        "The controller stops driving the pump motor immediately"
+        "Top-right LED illuminates Red",
+        "Display shows !CONPUMP or !PUMP and pump does not operate"
       ],
       causes: [
-        "Persistent water dry run state",
-        "Loose sensor switch wire connector or corroded sensor pins",
-        "Broken sensor jack pin, or heavily clogged sensor probe"
+        "!CONPUMP Cause 1: Pump not connected to controller",
+        "!CONPUMP Cause 2: Wrong pump configuration saved on controller",
+        "!PUMP: Loose connections or broken cables, burnt terminal block, short circuit on pump power cable, or wrong controller configuration"
       ],
       checks: [
-        "Ensure water level is sufficient (must be at least 5 to 6 ft above intake sensor probes).",
-        "Inspect the sensor cable jack pin for physical breaks, corrosion coatings, or complete detachment from the CSD casing."
+        "!CONPUMP (Pump not connected): Disconnect PV, wait 2 minutes for the display to go completely off, reconnect pump and PV firmly, then power on the pump.",
+        "!CONPUMP (Wrong configuration): Ensure pump is connected; disconnect PV and wait 2 minutes; reconnect PV and check the boot config (CFG-1 vs CFG-3).",
+        "!CONPUMP (Switch config): Hold the green pump button for 65 to 67 s to switch to the right config, disconnect and reconnect PV to save, then power on the pump.",
+        "!PUMP (Connections & cables): Inspect pump wiring for loose connections or broken cables and repair/re-seat securely.",
+        "!PUMP (Terminals & short circuit): Inspect the terminal block for burn marks/melting and check the pump power cable for short circuits.",
+        "!PUMP (Config verification): Confirm the controller is saved on the right configuration for the installed pump."
       ],
       actions: [
-        "If water level is below 5ft, advise the client to wait for well water replenishment or deepen the borehole.",
-        "Check if the sensor cable jack pin is well connected to the CSD. Clean scales using mild wire brushes."
+        "Power-cycle PV (2-min wait), verify CFG profile (65–67 s hold), and inspect terminal block & pump power cables."
       ],
-      supportThreshold: "IF broken, faulty, or missing, escalate to Engineering immediately and indicate details on the support ticket. Escalate the case to Engineering or T&R teams if there is sufficient water and the issue is still persistent."
+      cxProcedures: [
+        "Guide the customer/technician to confirm the pump cable is firmly plugged into the controller.",
+        "If !CONPUMP or !PUMP persists after PV reboot, cable/terminal checks, and configuration verification, contact and escalate to After Sales."
+      ],
+      falconScreens: [
+        {
+          id: "conpump",
+          label: "!CONPUMP",
+          screenText: "!CONPUMP",
+          ledColor: "red",
+          badge: "Red LED — Connection / Config",
+          caption: "Pump not connected or wrong CFG. Wait 2 min with PV off, reconnect/switch CFG (65–67 s)."
+        },
+        {
+          id: "pump-fault",
+          label: "!PUMP",
+          screenText: "!PUMP",
+          ledColor: "red",
+          badge: "Red LED — Pump Fault Detected",
+          caption: "Loose/broken cables, burnt terminal block, pump cable short circuit, or wrong CFG."
+        }
+      ],
+      supportThreshold: "If !CONPUMP or !PUMP persists after checks, contact After Sales."
     },
     {
-      id: "c6",
-      title: "Solid green, blue, and red LEDs on CSD & pump not running (Device Locked)",
+      id: "csd2-locked",
+      title: "CSD2 (Falcon): LOCKED — Account In Arrears, Causes & Resolution",
       symptoms: [
-        "Green, Blue, and Red LEDs light up solidly together",
-        "The pump remains completely still; controller is locked down"
+        "Top-right status LED illuminates Red and display shows LOCKED",
+        "001DAY precedes lockup when payment is due; locks next day at 00 DAYS if unpaid",
+        "Device remains LOCKED 20 minutes after payment or shows stale reporting despite good connectivity"
       ],
       causes: [
-        "Firmware lockup or system glitch",
-        "840/99999 connectivity block hours or Arrears lockout protection",
-        "Device ID mismatch between central telematics database and real casing"
+        "Locked from lack of credits / credits elapsed (monthly loan instalment arrears — PAYG only; cash SUNCULTR clients are not impacted) or active lock command",
+        "Incomplete JSF (Job Satisfaction Form) during new installation",
+        "Older firmware (below FW v6.75): credits may be erased and must be fetched again",
+        "Low network connectivity causing credits to be picked slowly",
+        "Spoilt Simcom modem preventing credits from being fetched"
       ],
       checks: [
-        "Confirm if the dynamic user account has outstanding arrears or if Pay-As-You-Go locks are active in the regional servers."
+        "Check site GSM reception & device power: if Last Report is old while SIM activity is recent and credit days remain, physically relocate the controller to a better connectivity area to fetch credits.",
+        "Check controller firmware version — units running firmware below FW v6.75 may erase credits and require re-fetching / updating.",
+        "If both Time Since Last Report and Time Since Last Online are stale even though the device is powered ON in good GSM coverage, recall the device for RCA on the SIMCOM module."
       ],
       actions: [
-        "If customer has no arrears and device is locked, then Unlock and advise them to restart the unit and give about 25 mins to 2 hrs to unlock. N/B Device must remain on during this time."
+        "Verify device connectivity, check FW v6.75+ status, or recall device for SIMCOM RCA if telemetry is completely stale."
       ],
-      supportThreshold: "If the Device is confirmed to have lock hrs on AMT database and has failed to Unlock, Agent to escalate the case to SSC or T&R teams and advise the client to send the component to SSC OF WH via Fargo."
-    },
-    {
-      id: "c7",
-      title: "Falcon Controller: Screen status 00 days, OFFLINE, or HIGHTEMP alarm",
-      symptoms: [
-        "Blue status LED active on Falcon unit",
-        "Screen reports '00 days', 'OFFLINE', or 'HIGHTEMP' warning codes"
+      cxProcedures: [
+        "Enter the device ID on Pump Metrics and enable Enhanced Metrics.",
+        "Compare: (1) Credit Days Remaining vs Device Reported Credits, (2) Time Since Last Report (Device State) vs Time Since Last Online (Sim Card Information), and (3) Desired vs Reported Lock Status.",
+        "Both credits = 0: Account is in arrears. Confirm payment on AMT; for new installs confirm JSF (Job Satisfaction Form) is complete on AMT. If still locked 20 min after payment, instruct client to move device to better connectivity.",
+        "Old last report + recent SIM activity + credit days remain: Low network. Advise client to move device to better signal and request a SIM reset from the IoT Engineer.",
+        "Both times stale while client confirms device is ON with good connectivity: Initiate device recall for RCA on the SIMCOM module.",
+        "Desired lock = Locked (when client has valid credits/payment): Send the unlock command."
       ],
-      causes: [
-        "Customer PAYG credits are exhausted (0 days remaining)",
-        "No cellular network connection available (Offline)",
-        "Controller hardware has overheated past 65°C safe temperature limits"
+      falconScreens: [
+        {
+          id: "locked",
+          label: "LOCKED",
+          screenText: "LOCKED",
+          ledColor: "red",
+          badge: "Red LED — Locked / Arrears",
+          caption: "Credits elapsed, incomplete JSF, lock command, low signal, FW <v6.75, or spoilt Simcom."
+        },
+        {
+          id: "001day",
+          label: "001 DAY",
+          screenText: "001 DAY",
+          ledColor: "blue",
+          badge: "Payment Due Warning",
+          caption: "001DAY means payment is due; unpaid devices lock the next day at 00 DAYS."
+        },
+        {
+          id: "00days",
+          label: "00 DAYS",
+          screenText: "00 DAYS",
+          ledColor: "red",
+          badge: "Credits Elapsed",
+          caption: "Credits exhausted; payment must be made and credits provisioned to unlock."
+        }
       ],
-      checks: [
-        "Check if mobile SIM signals are blocked by surrounding terrain.",
-        "Verify ventilation around metal controller heat-sink panels."
-      ],
-      actions: [
-        "Advise the client to make payments to use pump to restore active days runtime.",
-        "Move the controller higher up or out of shielding to register GSM signals.",
-        "Turn off the pump and shade controller. Wait for the controller to cool down; it will automatically restart when temperatures normalize."
-      ],
-      supportThreshold: "If the controller continues to report HIGHTEMP after long shadow resting, escalate to Engineering for support."
-    },
-    {
-      id: "c8",
-      title: "Falcon Controller: Screen status LOWPOWER, DRYWELL, or TANKFULL indications",
-      symptoms: [
-        "Blue status LED active on Falcon unit",
-        "Screen reports 'LOWPOWER', 'DRYWELL' or 'TANKFULL' text logs"
-      ],
-      causes: [
-        "Not enough sunlight, shaded panels, or dirty panel glass (Low Power status)",
-        "Persistent dry borehole well (Drywell status)",
-        "Delivery water storage tank has filled up (Tankfull status)"
-      ],
-      checks: [
-        "Examine solar panels for shading objects e.g. banana trees, dust, or clotheslines.",
-        "Verify borehole water depth and test float switch contacts inside storage tank."
-      ],
-      actions: [
-        "Wait for cloudy conditions to clear. If panel is shaded, remove the shadow object or reposition. If panel is covered in dust, clean it.",
-        "Ensure water level is sufficient. Wait 20 mins for water to replenish if shallow.",
-        "Note: Pump will automatically restart after 20 minutes if TANKFULL clears."
-      ],
-      supportThreshold: "For persistent LOWPOWER or DRYWELL codes with healthy on-site conditions, refer to T&R teams for diagnostic assistance."
-    },
-    {
-      id: "c9",
-      title: "Falcon Controller: Screen status !TAMPER, !PUMP, or !CONPUMP (Critical RED Alarm)",
-      symptoms: [
-        "RED status LED active on Falcon casing",
-        "Screen displays exclamation error warnings: !TAMPER, !PUMP, or !CONPUMP"
-      ],
-      causes: [
-        "Internal micro-switch tripped indicating unauthorized device opening or tampering",
-        "Severe field electrical fault on the pump motor side (winding balance shorts)",
-        "Pump cable has disconnected, or C19 plug junction is melted"
-      ],
-      checks: [
-        "Check physical box casing locks for tampering. Confirm if pump cable is connected to controller correctly.",
-        "Customer to confirm that the Pump C19 PLUG is in good condition and is not melted."
-      ],
-      actions: [
-        "For !CONPUMP, ensure pump cable is firmly connected. If the C19 plug is melted, dispatch an engineer with a replacement plug.",
-        "For !PUMP, verify the client cable is not cut physically."
-      ],
-      supportThreshold: "For !TAMPER, the device must be returned to SSC or central Warehouse for diagnostic security assessments. For !PUMP or persistent RED LED, escalate the case to Engineering for engineer assignment or request client to bring pump to nearest SSC."
+      supportThreshold: "Request SIM reset from IoT Engineer for low-report/recent-SIM cases, or recall device for SIMCOM module RCA when both times are stale."
     },
     {
       id: "c10",
-      title: "Falcon Controller: Screen status !VOLTAGE or !CURRENT notifications",
+      title: "CSD2 (Falcon): !VOLTAGE, !CURRENT & HIGHTEMP Protection Alerts",
       symptoms: [
-        "RED status LED active on Falcon casing",
-        "Screen displays: !VOLTAGE or !CURRENT"
+        "Top-right LED illuminates Red (!VOLTAGE / !CURRENT) or Blue (HIGHTEMP)",
+        "Display shows !VOLTAGE, !CURRENT, or HIGHTEMP protection warning"
       ],
       causes: [
-        "System has sensed an overvoltage at input (e.g. power surge, wrong panel layout wiring)",
-        "System has sensed a deep overcurrent at output (due to pump block short circuit)"
+        "!VOLTAGE: Input overvoltage surge or incorrect PV solar panel series/parallel wiring",
+        "!CURRENT: Deep output overcurrent caused by pump motor block or cable short circuit",
+        "HIGHTEMP: Controller enclosure overheated past 65°C safe operating limit"
       ],
       checks: [
-        "Check PV solar open-circuit voltage matches the rating threshold.",
-        "Check pump cable for mechanical crushing cuts."
+        "!VOLTAGE: Measure PV open-circuit voltage (Voc) and verify solar array wiring matches controller limits.",
+        "!CURRENT: Inspect pump cable for mechanical crushing/cuts and disconnect panels briefly to clear surge lock.",
+        "HIGHTEMP: Check ventilation around the controller heat-sink and relocate/shade the unit out of direct heat."
       ],
       actions: [
-        "Ensure PV (Solar panel) cables are connected properly and run parallel/series matched.",
-        "Disconnect panels to wipe surge locks."
+        "Verify PV wiring/Voc, clear pump short circuits, or turn off pump and shade controller until cool."
       ],
-      supportThreshold: "If the issue is persistent, request for engineer assignment to check controller and panel connections immediately."
+      cxProcedures: [
+        "For HIGHTEMP, instruct the customer to turn off the pump, shade the controller, and wait for it to cool down (restarts automatically once normalized).",
+        "If !VOLTAGE, !CURRENT, or HIGHTEMP persists under normal conditions, escalate to Engineering / After Sales."
+      ],
+      falconScreens: [
+        {
+          id: "voltage",
+          label: "!VOLTAGE",
+          screenText: "!VOLTAGE",
+          ledColor: "red",
+          badge: "Red LED — Overvoltage",
+          caption: "Input voltage above limit or wrong PV panel wiring."
+        },
+        {
+          id: "current",
+          label: "!CURRENT",
+          screenText: "!CURRENT",
+          ledColor: "red",
+          badge: "Red LED — Overcurrent",
+          caption: "Output overcurrent from pump fault or cable short."
+        },
+        {
+          id: "hightemp",
+          label: "HIGHTEMP",
+          screenText: "HIGHTEMP",
+          ledColor: "blue",
+          badge: "Blue LED — Thermal Limit",
+          caption: "Controller above 65°C; shade device and allow cooling."
+        }
+      ],
+      supportThreshold: "If !VOLTAGE, !CURRENT, or HIGHTEMP persists, escalate to Engineering / After Sales."
     }
   ],
   faqs: [
@@ -1140,17 +1338,14 @@ Protective guidelines covering the ClimateSmart LiFePO4 packs and multi-socket C
 
 ---
 
-## 3. Solar MPPT Controllers (CSD & Falcon Series)
+## 3. Solar MPPT Controllers (CSD1 LEDs & CSD2 Falcon Series)
 Intelligent controller diagnostics monitoring and flashing alert signals.
 
-### Status Screen Signals (Falcon Units)
-- **00 days**: PAYG credit is empty. Make account payments.
-- **OFFLINE**: No cell signals. Move unit to raised ground.
-- **HIGHTEMP**: Overheating >65°C. Shade device and wait for cool down.
-- **LOWPOWER**: Weak light. Clean dust off PV panel glasses.
-- **DRYWELL**: Water dynamic levels empty. Well recharge timer active.
-- **TANKFULL**: Storage reservoir is filled. Will restart after 20 mins.
-- **!TAMPER**: Casing opened unlawfully. Return to SSC for authentication.
-- **!PUMP**: Motor line balance fault. Check C19 plugs for melt damage.
-- **!VOLTAGE / !CURRENT**: Surge or parallel array layout mismatches. Real-align panels.
+### CSD2 (Falcon): Start-Up, Pump Config & Status Displays
+- **Controller OFF / BOOTING**: No power button; powers on when PV is connected (BOOTING), then displays active configuration (CFG-1: RM2SNC, SM1, Old C-Kubwa; CFG-3: FM1 Kubwa 7.5, FR2 Kubwa 3.5).
+- **Pump Config Change**: Hold green push button **65–67 s** (use stopwatch, hold through flicker) to advance CFG-1 -> CFG-2 -> CFG-3 -> CFG-4; disconnect PV **2 min** and reconnect to save.
+- **014 DAYS / SUNCULTR / OFFLINE**: PAYG countdown (locks at 0 DAYS), Cash/paid-off (never locks), or pre-installed SIM awaiting GSM signal (Blue LED).
+- **Blue LED (Low Priority)**: DRYWELL (20-min refill wait; DR sensor submersible only), TANKFULL (20-min wait), LOWPOWER (clouds, shade/dust, or wrong CFG).
+- **Red LED & Special Modes**: LOCKED (arrears, incomplete JSF, FW <v6.75, low GSM, spoilt Simcom — resolve via Pump Metrics & AMT), !TAMPER (After Sales), !CONPUMP (2-min PV reset / config fix), !PUMP (cables/burnt terminal/short/config), UPDATING (<20 min OTA), Sleep mode (blank screen with running pump -> After Sales).
+- **!VOLTAGE / !CURRENT / HIGHTEMP**: Array overvoltage, pump overcurrent, or >65°C thermal protection.
 `;

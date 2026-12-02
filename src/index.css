@@ -92,7 +92,8 @@
   background-color: #0c381c !important;
   border-color: #104c26 !important;
 }
-.light .bg-\[\#0a0a0a\] .hover\:bg-\[\#121212\]:hover {
+.light .bg-\[\#0a0a0a\] .hover\:bg-\[\#121212\]:hover,
+.light .bg-\[\#0a0a0a\] .hover\:bg-\[\#151515\]:hover {
   background-color: #0c381c !important;
 }
 
@@ -152,11 +153,13 @@
 }
 
 /* Border overrides */
-.light main .border-\[\#1a1a1a\] {
+.light main .border-\[\#1a1a1a\],
+.light main .border-\[\#1f1f1f\] {
   border-color: #e2e8f0 !important;
 }
 
-.light main .border-\[\#222\] {
+.light main .border-\[\#222\],
+.light main .border-\[\#2a2a2a\] {
   border-color: #cbd5e1 !important;
 }
 
@@ -259,6 +262,7 @@
 }
 
 /* Inactive diagnostic tabs with SunCulture green brand focus on hover */
+.light main .bg-\[\#0c100c\],
 .light main .bg-\[\#0c100c\]\/85 {
   background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
@@ -316,9 +320,38 @@
   background-color: #f1f5f9 !important;
 }
 
-.light main .bg-\[\#0e120e\] {
+.light main .bg-\[\#0e120e\],
+.light main .bg-\[\#121612\]\/35,
+.light main .bg-\[\#111611\]\/30 {
   background-color: #fafbfc !important;
   border-color: #cbd5e1 !important;
+}
+
+.light main #trouble-suite-combined .bg-\[\#080d09\],
+.light main #trouble-suite-combined .bg-\[\#080c08\] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.light main #trouble-suite-combined .border-\[\#1b221b\],
+.light main #trouble-suite-combined .border-\[\#1c221c\],
+.light main #trouble-suite-combined .border-\[\#252f25\] {
+  border-color: #e2e8f0 !important;
+}
+
+.light main #trouble-suite-combined .bg-\[\#0e1c12\] {
+  background-color: #dcfce7 !important;
+  border-color: #139c49 !important;
+}
+
+.light main #trouble-suite-combined .bg-\[\#0c100c\]\/40 {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+.light main #trouble-suite-combined .hover\:bg-\[\#111611\]\/55:hover {
+  background-color: #f0fdf4 !important;
 }
 
 .light main .bg-\[\#111611\] {
@@ -362,9 +395,19 @@
   border-color: #e2e8f0 !important;
 }
 
-.light main .bg-\[\#111\]\/50 {
+.light main .bg-\[\#111\]\/50,
+.light main .bg-\[\#111\]\/60 {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
+}
+
+.light main .bg-\[\#0a0a0a\]\/60 {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+.light main .hover\:bg-\[\#171717\]:hover {
+  background-color: #f0fdf4 !important;
 }
 
 /* Co-Pilot Chat details in light mode */

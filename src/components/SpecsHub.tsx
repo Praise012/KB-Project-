@@ -1,13 +1,22 @@
-import { useState, Fragment } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { PUMP_DATA, BATTERY_DATA, CONTROLLER_DATA, KITS_DATA } from "../data/kbData";
 import { Cpu, BatteryCharging, Waves, Info, Search, Layers, Tag } from "lucide-react";
 import { SPARE_PARTS_EXTRA_ITEMS } from "../data/sparePartsData";
+
+export interface SpecsHubNavigation {
+  target?: "kits" | "extra" | "specs";
+  kitIdx?: number;
+  extraSearch?: string;
+  specSearch?: string;
+  nonce: number;
+}
 
 interface SpecsHubProps {
   pumpData?: typeof PUMP_DATA;
   batteryData?: typeof BATTERY_DATA;
   controllerData?: typeof CONTROLLER_DATA;
   kitsData?: typeof KITS_DATA;
+  initialNavigation?: SpecsHubNavigation | null;
 }
 
 export default function SpecsHub({
@@ -15,15 +24,42 @@ export default function SpecsHub({
   batteryData = BATTERY_DATA,
   controllerData = CONTROLLER_DATA,
   kitsData = KITS_DATA,
+  initialNavigation = null,
 }: SpecsHubProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedKitIdx, setSelectedKitIdx] = useState(0);
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
 
-  // Extra spare parts & prices states
+  // Extra spare parts & prices states (-1 = All Items preview)
   const extraItems = SPARE_PARTS_EXTRA_ITEMS;
-  const [selectedExtraCategoryIdx, setSelectedExtraCategoryIdx] = useState(0);
+  const [selectedExtraCategoryIdx, setSelectedExtraCategoryIdx] = useState(-1);
   const [extraSearchTerm, setExtraSearchTerm] = useState("");
+  const extraSearchInputRef = useRef<HTMLInputElement>(null);
+
+  const totalExtraItemsCount = extraItems.reduce((acc, c) => acc + c.items.length, 0);
+
+  // Handle deep-link navigation from Dashboard Universal Search
+  useEffect(() => {
+    if (!initialNavigation) return;
+    if (initialNavigation.target === "kits" && typeof initialNavigation.kitIdx === "number") {
+      setSelectedKitIdx(initialNavigation.kitIdx);
+      setTimeout(() => {
+        document.getElementById("bom-materials")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    } else if (initialNavigation.target === "extra") {
+      setExtraSearchTerm(initialNavigation.extraSearch || "");
+      setSelectedExtraCategoryIdx(-1);
+      setTimeout(() => {
+        document.getElementById("extra-items-prices")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    } else if (initialNavigation.target === "specs") {
+      setIsSpecsOpen(true);
+      setSearchTerm(initialNavigation.specSearch || "");
+      setTimeout(() => {
+        document.getElementById("retractable-specs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    }
+  }, [initialNavigation?.nonce]);
 
   // Index protection for dynamically changed datasets
   const safeCategoryIdx = (selectedExtraCategoryIdx >= 0 && selectedExtraCategoryIdx < extraItems.length)
@@ -31,22 +67,27 @@ export default function SpecsHub({
     : 0;
   const currentExtraCategory = extraItems[safeCategoryIdx];
 
+  const isAllItemsPreview = !extraSearchTerm.trim() && selectedExtraCategoryIdx === -1;
+
   // Search filter across category groupings
   const getSearchFilteredExtraItems = () => {
     if (!extraSearchTerm.trim()) {
       if (selectedExtraCategoryIdx === -1) {
+        // Under "All Items", show only a small preview sample (1 item per category) and prompt user to search
         return extraItems.map((cat) => ({
           categoryName: cat.name,
-          items: cat.items,
+          totalInCategory: cat.items.length,
+          items: cat.items.slice(0, 1),
         }));
       }
       return [{
         categoryName: currentExtraCategory?.name || "Accessories",
+        totalInCategory: currentExtraCategory?.items.length || 0,
         items: currentExtraCategory?.items || []
       }];
     }
     const query = extraSearchTerm.toLowerCase();
-    const results: { categoryName: string; items: any[] }[] = [];
+    const results: { categoryName: string; totalInCategory: number; items: any[] }[] = [];
     extraItems.forEach((cat) => {
       const matched = cat.items.filter(
         (item: any) =>
@@ -59,6 +100,7 @@ export default function SpecsHub({
       if (matched.length > 0) {
         results.push({
           categoryName: cat.name,
+          totalInCategory: matched.length,
           items: matched
         });
       }
@@ -181,11 +223,13 @@ export default function SpecsHub({
 
           <div className="relative w-full md:w-72">
             <input
+              ref={extraSearchInputRef}
               type="text"
               placeholder="Search spare parts..."
               value={extraSearchTerm}
               onChange={(e) => setExtraSearchTerm(e.target.value)}
               className="w-full pl-9 pr-4 py-2 border border-[#222] rounded-xl bg-[#0d0d0d] text-gray-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+              id="spare-parts-search-input"
             />
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-500" />
           </div>
@@ -248,7 +292,11 @@ export default function SpecsHub({
                         <td colSpan={6} className="px-4 py-2 text-[10px] font-mono font-bold text-amber-500 uppercase tracking-widest">
                           <div className="flex items-center justify-between">
                             <span>{catGroup.categoryName}</span>
-                            <span className="text-gray-400 text-[10px] font-normal lowercase">({catGroup.items.length} items)</span>
+                            <span className="text-gray-400 text-[10px] font-normal lowercase">
+                              {isAllItemsPreview
+                                ? `(showing 1 of ${catGroup.totalInCategory} items)`
+                                : `(${catGroup.items.length} items)`}
+                            </span>
                           </div>
                         </td>
                       </tr>
@@ -300,6 +348,26 @@ export default function SpecsHub({
               </tbody>
             </table>
           </div>
+
+          {isAllItemsPreview && (
+            <div className="p-4 border-t border-[#1a1a1a] bg-[#0e0e0e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-gray-400">
+                Showing a preview of <span className="text-white font-semibold font-mono">{extraItems.length}</span> sample items out of <span className="text-amber-400 font-semibold font-mono">{totalExtraItemsCount}</span> total catalog items. Use the search bar to find any item you need.
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  extraSearchInputRef.current?.focus();
+                  extraSearchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="px-3.5 py-2 rounded-xl bg-amber-600/15 hover:bg-amber-600/25 border border-amber-500/35 text-amber-400 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                id="focus-spare-parts-search-btn"
+              >
+                <Search className="w-3.5 h-3.5" />
+                Search for Item
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

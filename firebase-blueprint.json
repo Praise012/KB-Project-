@@ -5,6 +5,22 @@
       "description": "Dynamic configurations for system parameter specification sheets",
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Category identifier (pumps, batteries, controllers)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for the configuration document"
+        },
+        "description": {
+          "type": "string",
+          "description": "Overview description of the hardware category"
+        },
+        "modelDetails": {
+          "type": "array",
+          "description": "Detailed hardware model specifications"
+        },
         "parameters": {
           "type": "object",
           "description": "Key-value engineering ratings and physical thresholds"
@@ -23,20 +39,20 @@
         },
         "items": {
           "type": "array",
-          "description": "General lists of components, tools, or related data"
+          "description": "General lists of components, tools, kits, or SLA items"
         }
       }
     },
     "UserCredential": {
       "title": "UserCredential",
-      "description": "Registered technician logins to authentic in the secure panel",
+      "description": "Registered technician logins to authenticate in the secure panel",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "username": { "type": "string" },
         "password": { "type": "string" },
         "name": { "type": "string" },
-        "role": { 
+        "role": {
           "type": "string",
           "enum": ["Manager", "Field Engineer"]
         },
@@ -48,7 +64,7 @@
   "firestore": {
     "/configs/{configId}": {
       "schema": "Config",
-      "description": "Lookup configurations for pumps, custom kits, controllers, and SLA guidelines"
+      "description": "Lookup configurations for pumps, custom kits, controllers, batteries, and SLA guidelines"
     },
     "/users/{username}": {
       "schema": "UserCredential",
