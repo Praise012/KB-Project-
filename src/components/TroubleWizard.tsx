@@ -21,14 +21,21 @@ export default function TroubleWizard({
   pumpData = PUMP_DATA,
   batteryData = BATTERY_DATA,
   controllerData = CONTROLLER_DATA,
-  initialSystem = "leds",
+  initialSystem = "controllers",
   initialIssueId = "",
   initialLedCode = "",
   navNonce = 0,
   onSystemChange,
 }: TroubleWizardProps) {
-  const [activeSystem, setActiveSystem] = useState<"leds" | "pumps" | "batteries" | "controllers">(initialSystem);
-  const [selectedIssueId, setSelectedIssueId] = useState(initialIssueId);
+  const [activeSystem, setActiveSystem] = useState<"controllers" | "batteries" | "pumps">(() =>
+    initialSystem === "leds" ? "controllers" : initialSystem
+  );
+  const [activeCsdModel, setActiveCsdModel] = useState<"CSD1" | "CSD2">(() =>
+    initialSystem === "leds" || Boolean(initialLedCode) ? "CSD1" : "CSD2"
+  );
+  const [selectedIssueId, setSelectedIssueId] = useState(
+    initialIssueId || (initialSystem === "controllers" ? "csd2-startup" : "")
+  );
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [selectedLed, setSelectedLed] = useState<any>(null);
 
@@ -36,30 +43,35 @@ export default function TroubleWizard({
 
   // Sync state if initialSystem or navigation target changes externally (e.g. from Universal Search)
   useEffect(() => {
-    setActiveSystem(initialSystem);
-    setSelectedIssueId(
-      initialIssueId ||
-        (initialSystem === "controllers"
-          ? "csd2-startup"
-          : initialSystem === "batteries"
-          ? "csb1-not-powering"
-          : "")
-    );
-    if (initialSystem === "leds" && initialLedCode) {
+    const normalizedSys: "controllers" | "batteries" | "pumps" =
+      initialSystem === "leds" ? "controllers" : initialSystem;
+    setActiveSystem(normalizedSys);
+
+    if (initialSystem === "leds" || initialLedCode) {
+      setActiveCsdModel("CSD1");
       const matchedLed = ledList.find((l) => l.code === initialLedCode);
       setSelectedLed(matchedLed || ledList[0] || null);
+      setSelectedIssueId("");
+    } else if (normalizedSys === "controllers") {
+      setActiveCsdModel("CSD2");
+      setSelectedIssueId(initialIssueId || "csd2-startup");
+      setSelectedLed(null);
+    } else if (normalizedSys === "batteries") {
+      setSelectedIssueId(initialIssueId || "csb1-not-powering");
+      setSelectedLed(null);
     } else {
+      setSelectedIssueId(initialIssueId || "");
       setSelectedLed(null);
     }
     setCheckedSteps({});
   }, [initialSystem, initialIssueId, initialLedCode, navNonce]);
 
-  // Automatically select the first LED code by default if none selected
+  // Automatically select the first LED code by default when viewing CSD1
   useEffect(() => {
-    if (activeSystem === "leds" && ledList.length > 0 && !selectedLed) {
+    if (activeSystem === "controllers" && activeCsdModel === "CSD1" && ledList.length > 0 && !selectedLed) {
       setSelectedLed(ledList[0]);
     }
-  }, [activeSystem, ledList, selectedLed]);
+  }, [activeSystem, activeCsdModel, ledList, selectedLed]);
 
   // Determine current dataset for component troubleshooting wizard
   const currentCategory =
@@ -73,23 +85,42 @@ export default function TroubleWizard({
   const activeIssue = currentCategory.troubles.find((t) => t.id === selectedIssueId);
 
   // Reset selected issues / checklists on category switch
-  const handleSystemChange = (sys: "leds" | "pumps" | "batteries" | "controllers") => {
+  const handleSystemChange = (sys: "controllers" | "batteries" | "pumps") => {
     setActiveSystem(sys);
-    setSelectedIssueId(
-      sys === "controllers"
-        ? "csd2-startup"
-        : sys === "batteries"
-        ? "csb1-not-powering"
-        : ""
-    );
     setCheckedSteps({});
-    if (sys === "leds" && ledList.length > 0) {
-      setSelectedLed(ledList[0]);
+    if (sys === "controllers") {
+      if (activeCsdModel === "CSD1") {
+        setSelectedIssueId("");
+        if (ledList.length > 0 && !selectedLed) {
+          setSelectedLed(ledList[0]);
+        }
+      } else {
+        setSelectedIssueId("csd2-startup");
+        setSelectedLed(null);
+      }
+    } else if (sys === "batteries") {
+      setSelectedIssueId("csb1-not-powering");
+      setSelectedLed(null);
     } else {
+      setSelectedIssueId("");
       setSelectedLed(null);
     }
     if (onSystemChange) {
       onSystemChange(sys);
+    }
+  };
+
+  const handleCsdModelSwitch = (model: "CSD1" | "CSD2") => {
+    setActiveCsdModel(model);
+    setCheckedSteps({});
+    if (model === "CSD1") {
+      setSelectedIssueId("");
+      if (ledList.length > 0) {
+        setSelectedLed(ledList[0]);
+      }
+    } else {
+      setSelectedLed(null);
+      setSelectedIssueId("csd2-startup");
     }
   };
 
@@ -105,43 +136,90 @@ export default function TroubleWizard({
     }));
   };
 
-  const renderLedSpheres = (codeName: string, sizeClass = "w-2.5 h-2.5", outerSizeClass = "w-4.5 h-4.5") => {
-    const isBlinking = codeName.toLowerCase().includes("blinking");
+  // Authentic vertical 3-LED strip for CSD1 (Top = Blue, Middle = Red, Bottom = Green; only required colors)
+  const renderLedSpheres = (codeName: string, large = false) => {
     const codeLower = codeName.toLowerCase();
-    
-    const colors: { name: string; bg: string; pulseGlow: string }[] = [];
-    if (codeLower.includes("green")) {
-      colors.push({ name: "green", bg: "bg-emerald-500", pulseGlow: "shadow-emerald-500/60" });
-    }
-    if (codeLower.includes("red") || codeLower.includes("dry")) {
-      colors.push({ name: "red", bg: "bg-rose-500", pulseGlow: "shadow-rose-500/60" });
-    }
-    if (codeLower.includes("blue")) {
-      colors.push({ name: "blue", bg: "bg-sky-500", pulseGlow: "shadow-sky-500/60" });
-    }
+    const isAllOff = codeLower.includes("do not display");
+    const isFlashAll =
+      !isAllOff &&
+      codeLower.includes("flashing") &&
+      codeLower.includes("green") &&
+      codeLower.includes("red") &&
+      codeLower.includes("blue");
+    const isSequential = codeLower.includes("erasing external flash");
 
-    if (colors.length === 0) {
-      // Unlit/Off LED
-      colors.push({ name: "off", bg: "bg-gray-700 opacity-60", pulseGlow: "" });
-    }
+    const greenOn = !isAllOff && codeLower.includes("green");
+    const redOn = !isAllOff && codeLower.includes("red");
+    const blueOn = !isAllOff && codeLower.includes("blue");
+
+    const greenBlink =
+      greenOn &&
+      (codeLower.includes("green flashing") || isFlashAll);
+    const redBlink =
+      redOn &&
+      (codeLower.includes("blinking every 5 s") || isFlashAll);
+    const blueBlink = blueOn && isFlashAll;
+
+    const slots: {
+      key: "blue" | "red" | "green";
+      active: boolean;
+      blink: boolean;
+      litClass: string;
+      pingClass: string;
+      label: string;
+    }[] = [
+      {
+        key: "blue",
+        active: blueOn,
+        blink: blueBlink,
+        litClass: "bg-[#2563eb] shadow-[0_0_10px_2px_rgba(37,99,235,0.85)]",
+        pingClass: "bg-[#3b82f6]",
+        label: "Blue LED (Top)",
+      },
+      {
+        key: "red",
+        active: redOn,
+        blink: redBlink,
+        litClass: "bg-[#dc2626] shadow-[0_0_10px_2px_rgba(220,38,38,0.85)]",
+        pingClass: "bg-[#ef4444]",
+        label: "Red LED (Middle)",
+      },
+      {
+        key: "green",
+        active: greenOn,
+        blink: greenBlink,
+        litClass: "bg-[#16a34a] shadow-[0_0_10px_2px_rgba(22,163,74,0.85)]",
+        pingClass: "bg-[#22c55e]",
+        label: "Green LED (Bottom)",
+      },
+    ];
 
     return (
-      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0e120e] border border-[#1b221b] shrink-0">
-        {colors.map((color, idx) => (
-          <div key={idx} className={`relative ${outerSizeClass} rounded-full flex items-center justify-center`}>
-            {isBlinking && color.name !== "off" && (
-              <div
-                className={`absolute inset-0 rounded-full ${color.bg} opacity-50 animate-ping`}
-                style={{ animationDuration: "1.2s" }}
-              ></div>
+      <div
+        className={`flex flex-col items-center justify-center rounded-lg bg-[#e5e7eb] border border-[#9ca3af] shadow-inner shrink-0 ${
+          large ? "px-2.5 py-2 gap-2" : "px-1.5 py-1.5 gap-1"
+        }`}
+        title={isSequential ? "1s Green -> 1s Red -> 1s Blue" : "CSD1 3-LED Stack (Blue / Red / Green)"}
+      >
+        {slots.map((slot) => (
+          <div
+            key={slot.key}
+            title={slot.label}
+            className={`relative rounded-full bg-[#374151] p-[2px] flex items-center justify-center border border-[#6b7280] ${
+              large ? "w-5 h-5" : "w-3.5 h-3.5"
+            }`}
+          >
+            {slot.active && slot.blink && (
+              <span
+                className={`absolute inset-0 rounded-full ${slot.pingClass} opacity-65 animate-ping`}
+                style={{ animationDuration: codeLower.includes("5 s") ? "2s" : "0.9s" }}
+              />
             )}
-            {isBlinking && color.name !== "off" && (
-              <div
-                className={`absolute inset-0 rounded-full ${color.bg} opacity-70 animate-pulse`}
-                style={{ animationDuration: "0.8s" }}
-              ></div>
-            )}
-            <div className={`relative ${sizeClass} rounded-full ${color.bg} border border-[#111]/40 shadow-md ${color.pulseGlow} shadow-lg`}></div>
+            <span
+              className={`relative w-full h-full rounded-full ${
+                slot.active ? slot.litClass : "bg-[#111827]"
+              } ${slot.active && slot.blink ? "animate-pulse" : ""}`}
+            />
           </div>
         ))}
       </div>
@@ -181,17 +259,16 @@ export default function TroubleWizard({
           </div>
         </div>
 
-        {/* Brand System Selector (Combine LED Decoder directly with Diagnostics) */}
+        {/* 3 Unified Domain Tabs: CSDs -> Batteries -> Pump Systems */}
         <div className="space-y-2 pt-2">
           <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block font-mono">
             SELECT DIAGNOSTIC DOMAIN
           </label>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {([
-              { id: "leds", label: "📟 LED Signals", desc: "Blink Code Decoder" },
-              { id: "controllers", label: "🕹️ Falcon CSD", desc: "CSD & PAYG Units" },
+              { id: "controllers", label: "🎛️ CSDs", desc: "CSD1 (LEDs) & CSD2 (Falcon)" },
               { id: "batteries", label: "🔋 Batteries", desc: "CSB1 & CSB2 Units" },
-              { id: "pumps", label: "💧 Pump Systems", desc: "Motor & Dry Run" }
+              { id: "pumps", label: "💧 Pump Systems", desc: "Motor, Install & Dry Run" }
             ] as const).map((tab) => {
               const isSelected = activeSystem === tab.id;
               return (
@@ -218,50 +295,88 @@ export default function TroubleWizard({
       </div>
 
       {/* 2. Interactive Workspace Pane */}
-      <div className="bg-[#080b08]/30 rounded-2xl overflow-hidden shadow-2xl">
+      <div className="bg-[#080b08]/30 rounded-2xl overflow-hidden shadow-2xl space-y-6">
+
+        {/* ==================== UNIFIED CSDs MODEL SWITCHER (CSD1 LED Signals / CSD2 Falcon) ==================== */}
+        {activeSystem === "controllers" && (
+          <div className="bg-[#0c0f0c] p-5 sm:p-6 rounded-2xl border border-[#1b221b] shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-500 uppercase tracking-widest font-mono">
+                <Radio className="w-3.5 h-3.5" /> CLIMATESMART DIRECT CONTROLLERS — CSD1 &amp; CSD2
+              </span>
+              <h3 className="text-base font-serif font-medium text-white mt-0.5">
+                Select Controller Type to Inspect
+              </h3>
+              <p className="text-[11px] text-gray-400 mt-0.5">
+                Switch between CSD1 (GD32 UX LED Signals) and CSD2 (Falcon Display &amp; Faults).
+              </p>
+            </div>
+
+            <div className="inline-flex p-1 rounded-xl bg-[#0e120e] border border-[#1c241c] self-start md:self-center">
+              {(["CSD1", "CSD2"] as const).map((model) => {
+                const isSelected = activeCsdModel === model;
+                return (
+                  <button
+                    key={model}
+                    type="button"
+                    onClick={() => handleCsdModelSwitch(model)}
+                    id={`csd-model-tab-${model.toLowerCase()}`}
+                    className={`px-4 py-2 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-amber-600 text-white shadow-sm"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    {model === "CSD1" ? "📟 CSD1 (LED Signals)" : "🕹️ CSD2 (Falcon)"}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         
-        {/* ==================== A. LED DECODER ACTIVE VIEW ==================== */}
-        {activeSystem === "leds" && (
+        {/* ==================== A. CSD1 (LED SIGNALS) ACTIVE VIEW ==================== */}
+        {activeSystem === "controllers" && activeCsdModel === "CSD1" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="led-decoder">
             
             {/* LED Left Selection List */}
             <div className="lg:col-span-5 bg-[#0c0f0c] p-6 rounded-2xl border border-[#1b221b] space-y-4">
               <div className="flex items-center justify-between border-b border-[#1b221b] pb-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono">
-                  OBSERVED LED CODE
+                  CSD1 OBSERVED LED CODE
                 </span>
-                <span className="text-[10px] text-gray-500 italic">Select code to analyze</span>
+                <span className="text-[10px] text-gray-500 italic">Top: Blue • Mid: Red • Bot: Green</span>
               </div>
               
-              <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
                 {ledList.map((led, index) => {
                   const isSelected = selectedLed?.code === led.code;
                   return (
                     <button
                       key={index}
                       onClick={() => setSelectedLed(led)}
-                      className={`w-full text-left p-4 rounded-xl border flex items-center justify-between gap-4 transition-all cursor-pointer ${
+                      className={`w-full text-left p-3.5 rounded-xl border flex items-center justify-between gap-4 transition-all cursor-pointer ${
                         isSelected
                           ? "border-amber-500 bg-[#16120e] text-white shadow-[0_0_12px_rgba(242,101,34,0.18)]"
                           : "border-[#1c221c]/70 bg-[#0c100c]/40 text-gray-300 hover:border-[#222e22] hover:bg-[#0c100c]"
                       }`}
                       id={`led-selector-btn-${index}`}
                     >
-                      <div className="flex items-center gap-4">
-                        {renderLedSpheres(led.code, "w-2 h-2", "w-4 h-4")}
-                        <div>
-                          <p className="text-xs font-bold text-gray-200 leading-none">{led.code}</p>
-                          <p className="text-[10px] text-gray-500 mt-1.5 truncate max-w-44 lg:max-w-40">{led.meaning}</p>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {renderLedSpheres(led.code, false)}
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-gray-200 leading-snug">{led.code}</p>
+                          <p className="text-[10px] text-gray-500 mt-1 truncate">{led.meaning}</p>
                         </div>
                       </div>
-                      <Play className={`w-3 h-3 text-gray-600 transition-transform ${isSelected ? "rotate-90 text-amber-500" : ""}`} />
+                      <Play className={`w-3 h-3 shrink-0 text-gray-600 transition-transform ${isSelected ? "rotate-90 text-amber-500" : ""}`} />
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* LED Selected Diagnostic Display (HIGHLY NOTICEABLE & HIGH-CONTRAST) */}
+            {/* LED Selected Diagnostic Display */}
             <div className="lg:col-span-7 flex flex-col">
               {selectedLed ? (
                 <motion.div
@@ -275,25 +390,25 @@ export default function TroubleWizard({
                     <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0d120d] p-3.5 rounded-xl border border-[#1c241c] shadow-sm">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 text-amber-500 shadow-inner">
                         <Radio className="w-3.5 h-3.5 animate-pulse text-amber-500" />
-                        ACTIVE DECODER SIGNAL ANALYSIS
+                        CSD1 GD32 UX SIGNAL ANALYSIS
                       </span>
-                      <span className="text-[10px] font-mono font-bold text-gray-500">REF: LED-CSD</span>
+                      <span className="text-[10px] font-mono font-bold text-gray-500">REF: CSD1-LED</span>
                     </div>
 
-                    <div className="flex items-center gap-4 py-4 px-2">
-                      {renderLedSpheres(selectedLed.code, "w-4.5 h-4.5", "w-8 h-8")}
+                    <div className="flex items-center gap-5 py-3 px-2">
+                      {renderLedSpheres(selectedLed.code, true)}
                       <div>
                         <h3 className="text-xl font-serif text-white leading-tight font-medium">
                           {selectedLed.code}
                         </h3>
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs text-gray-400 mt-1.5">
                           Calculated Diagnostic: <span className="text-amber-500 font-bold underline decoration-wavy decoration-amber-500/30">{selectedLed.meaning}</span>
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* recommended action card */}
+                  {/* Recommended action card */}
                   <div className="bg-[#16120e] p-6 rounded-2xl border border-amber-500/30 shadow-[0_0_20px_rgba(242,101,34,0.08)] space-y-4 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-amber-500/5 blur-2xl"></div>
                     
@@ -313,7 +428,7 @@ export default function TroubleWizard({
                 </motion.div>
               ) : (
                 <div className="py-24 text-center text-xs text-gray-500 bg-[#0c0f0c] rounded-2xl border border-dashed border-[#1b221b] flex items-center justify-center flex-1">
-                  Please pick an active controller status LED option from the panel to view precise fieldpack instructions.
+                  Please pick an active CSD1 LED code from the left panel to view precise instructions.
                 </div>
               )}
             </div>
@@ -321,10 +436,10 @@ export default function TroubleWizard({
           </div>
         )}
 
-        {/* ==================== B. CATEGORY TROUBLESHOOTING WIZARD ==================== */}
-        {activeSystem !== "leds" && (
+        {/* ==================== B. CATEGORY TROUBLESHOOTING WIZARD (CSD2 FALCON, BATTERIES, PUMP SYSTEMS) ==================== */}
+        {!(activeSystem === "controllers" && activeCsdModel === "CSD1") && (
           <div className="space-y-6" id="wizard-engine">
-            {activeSystem === "controllers" && (
+            {activeSystem === "controllers" && activeCsdModel === "CSD2" && (
               <FalconSimulator
                 onSelectIssue={(issueId) => handleIssueChange(issueId)}
                 selectedIssueId={selectedIssueId}
@@ -428,8 +543,10 @@ export default function TroubleWizard({
                     </div>
                   </div>
 
-                  {/* Falcon CSD & Batteries Two-Track Troubleshooting: CX Procedures FIRST, then Engineer Troubleshooting (Tick to 100%) */}
-                  {(activeSystem === "controllers" || activeSystem === "batteries") && (
+                  {/* Two-Track Troubleshooting: CX Procedures FIRST, then Engineer Troubleshooting (Tick to 100%) */}
+                  {(activeSystem === "controllers" ||
+                    activeSystem === "batteries" ||
+                    (activeSystem === "pumps" && Boolean(activeIssue.cxProcedures?.length))) && (
                     <div className="space-y-6">
                       {/* 1. CX Procedures (Customer Guidance, Internal Systems & Escalations) */}
                       {activeIssue.cxProcedures && activeIssue.cxProcedures.length > 0 && (
@@ -537,8 +654,8 @@ export default function TroubleWizard({
                     </div>
                   )}
 
-                  {/* Temporarily hidden from display for Pump Systems — kept in code */}
-                  {activeSystem === "pumps" && false && (
+                  {/* Temporarily hidden from display for legacy Pump Systems — kept in code */}
+                  {activeSystem === "pumps" && !activeIssue.cxProcedures?.length && false && (
                     <div className="bg-[#0e120e] p-6 rounded-2xl border border-[#1c241c] space-y-4 shadow-xl relative overflow-hidden">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-[#1c241c]">
                         <div>

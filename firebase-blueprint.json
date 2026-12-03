@@ -7,19 +7,23 @@
       "properties": {
         "id": {
           "type": "string",
+          "maxLength": 64,
           "description": "Category identifier (pumps, batteries, controllers)"
         },
         "name": {
           "type": "string",
+          "maxLength": 200,
           "description": "Display name for the configuration document"
         },
         "description": {
           "type": "string",
+          "maxLength": 2000,
           "description": "Overview description of the hardware category"
         },
         "modelDetails": {
-          "type": "array",
-          "description": "Detailed hardware model specifications"
+          "type": "string",
+          "maxLength": 500,
+          "description": "Hardware model summary"
         },
         "parameters": {
           "type": "object",
@@ -43,22 +47,25 @@
         }
       }
     },
-    "UserCredential": {
-      "title": "UserCredential",
-      "description": "Registered technician logins to authenticate in the secure panel",
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Firebase Auth administrators allowed to update KB configurations",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "username": { "type": "string" },
-        "password": { "type": "string" },
-        "name": { "type": "string" },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
         "role": {
           "type": "string",
-          "enum": ["Manager", "Field Engineer"]
+          "enum": ["Admin"]
         },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "username", "password", "name", "role", "createdAt"]
+      "required": ["uid", "role", "createdAt"]
     }
   },
   "firestore": {
@@ -66,9 +73,9 @@
       "schema": "Config",
       "description": "Lookup configurations for pumps, custom kits, controllers, batteries, and SLA guidelines"
     },
-    "/users/{username}": {
-      "schema": "UserCredential",
-      "description": "Dynamic technician logins valid for real-time collaboration"
+    "/admins/{uid}": {
+      "schema": "AdminUser",
+      "description": "Verified administrator access records bound to Firebase Auth UIDs"
     }
   }
 }

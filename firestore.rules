@@ -7,11 +7,38 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
       return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() &&
+        request.auth.token.email == 'praise.muathe@sunculture.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
     function isValidConfig(configId, data) {
@@ -20,45 +47,70 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'name', 'description', 'modelDetails',
           'parameters', 'troubles', 'ledCodes', 'faqs', 'items'
-        ]);
+        ]) &&
+        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 64)) &&
+        (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 200)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('modelDetails' in data) || (data.modelDetails is string && data.modelDetails.size() <= 500)) &&
+        (!('parameters' in data) || (data.parameters is map && data.parameters.keys().size() <= 100)) &&
+        (!('troubles' in data) || (data.troubles is list && data.troubles.size() <= 100)) &&
+        (!('ledCodes' in data) || (data.ledCodes is list && data.ledCodes.size() <= 100)) &&
+        (!('faqs' in data) || (data.faqs is list && data.faqs.size() <= 100)) &&
+        (!('items' in data) || (data.items is list && data.items.size() <= 200));
     }
 
-    function isValidUser(username, data) {
-      return isValidId(username) &&
+    function isValidAdmin(uid, data) {
+      return isValidId(uid) &&
         data is map &&
-        data.keys().hasAll(['id', 'username', 'password', 'name', 'role', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'username', 'password', 'name', 'role', 'createdAt']) &&
-        data.id is string && data.id == username &&
-        data.username is string && data.username == username &&
-        data.password is string && data.password.size() >= 1 && data.password.size() <= 200 &&
-        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
-        data.role in ['Manager', 'Field Engineer'] &&
-        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+        data.keys().hasAll(['uid', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid &&
+        data.role is string && data.role.size() <= 32 && data.role in ['Admin'] &&
+        data.createdAt is timestamp;
     }
 
     // Connection health check document
     match /test/connection {
       allow get: if true;
+      allow list, write: if false;
     }
 
-    // Knowledge base configurations (pumps, batteries, controllers, kits, sla)
+    // Knowledge base configurations: direct doc get for field technicians; writes restricted to verified admins
     match /configs/{configId} {
-      allow get: if isValidId(configId);
-      allow list: if true;
-      allow create, update: if isValidId(configId) && isValidConfig(configId, incoming());
+      allow get: if isValidId(configId) && configId in ['pumps', 'batteries', 'controllers', 'kits', 'sla'];
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && isValidConfig(configId, incoming());
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidConfig(configId, incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'id', 'name', 'description', 'modelDetails',
+          'parameters', 'troubles', 'ledCodes', 'faqs', 'items'
+        ]);
       allow delete: if false;
     }
 
-    // Technician & Manager login credentials
+    // Verified admin access registry (UID-keyed, no passwords or PII)
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create: if isVerified() &&
+        isValidId(uid) &&
+        isValidAdmin(uid, incoming()) &&
+        incoming().createdAt == request.time &&
+        ((request.auth.uid == uid && isBootstrappedAdmin()) || isAdmin());
+      allow update: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdmin(uid, incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role']);
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Legacy plaintext users collection explicitly disabled
     match /users/{username} {
-      allow get: if isValidId(username);
-      allow list: if true;
-      allow create: if isValidUser(username, incoming());
-      allow update: if isValidUser(username, incoming()) &&
-        incoming().id == resource.data.id &&
-        incoming().username == resource.data.username &&
-        incoming().createdAt == resource.data.createdAt;
-      allow delete: if isValidId(username) && username != 'admin';
+      allow read, write: if false;
     }
   }
 }

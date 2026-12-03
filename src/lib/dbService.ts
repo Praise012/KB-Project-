@@ -1,85 +1,142 @@
 import {
   auth,
   db,
+  googleProvider,
   doc,
   getDoc,
   setDoc,
-  collection,
-  getDocs,
   deleteDoc,
-  updateDoc,
-  onSnapshot
+  onSnapshot,
+  serverTimestamp,
+  signInWithPopup,
+  signOut,
+  User
 } from "./firebase";
-import { 
-  PUMP_DATA, 
-  BATTERY_DATA, 
-  CONTROLLER_DATA, 
-  KITS_DATA, 
-  SLA_DATA 
+import {
+  PUMP_DATA,
+  BATTERY_DATA,
+  CONTROLLER_DATA,
+  KITS_DATA,
+  SLA_DATA
 } from "../data/kbData";
-import { UserCredential } from "../types";
 
-// Dynamic Collections
 const CONFIGS_COLL = "configs";
-const USERS_COLL = "users";
+const ADMINS_COLL = "admins";
 
 export enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
+  CREATE = "create",
+  UPDATE = "update",
+  DELETE = "delete",
+  LIST = "list",
+  GET = "get",
+  WRITE = "write",
 }
 
 export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  }
 }
 
-/**
- * Handles Firestore error mapping per the firebase-integration skill.
- */
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
-      providerInfo: auth.currentUser?.providerData?.map((provider) => ({
-        providerId: provider.providerId,
-        email: provider.email,
-      })) || []
-    },
     operationType,
-    path
+    path,
   };
-  console.error('Firestore Error Info: ', JSON.stringify(errInfo));
+  console.error("Firestore operation failed:", operationType, path);
   throw new Error(JSON.stringify(errInfo));
 }
 
 /**
- * Ensures standard system configs and the default administrator account exist in Firestore.
- * If missing, they are seeded instantly using default values.
+ * Signs in via Firebase Google Sign-In popup.
+ */
+export async function signInAdminWithGoogle(): Promise<User> {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+/**
+ * Signs out the current Firebase Auth session.
+ */
+export async function signOutAdmin(): Promise<void> {
+  await signOut(auth);
+}
+
+/**
+ * Verifies whether the signed-in Google user is an authorized Admin in Firestore.
+ * For the bootstrapped project admin, registers `/admins/{uid}` cleanly on first login.
+ */
+export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
+  if (!user.emailVerified) {
+    return false;
+  }
+
+  const adminRef = doc(db, ADMINS_COLL, user.uid);
+  try {
+    const snap = await getDoc(adminRef);
+    if (snap.exists() && snap.data()?.role === "Admin") {
+      return true;
+    }
+
+    // Attempt one-time bootstrap for verified owner account (enforced server-side by firestore.rules)
+    await setDoc(adminRef, {
+      uid: user.uid,
+      role: "Admin",
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Grants Admin access to another verified Firebase Auth UID (callable only by an existing Admin).
+ */
+export async function addAdminByUid(targetUid: string): Promise<void> {
+  const cleanUid = targetUid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error("Invalid Firebase Auth UID format.");
+  }
+  const pathStr = `${ADMINS_COLL}/${cleanUid}`;
+  try {
+    await setDoc(doc(db, ADMINS_COLL, cleanUid), {
+      uid: cleanUid,
+      role: "Admin",
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, pathStr);
+  }
+}
+
+/**
+ * Revokes Admin access for another Firebase Auth UID.
+ */
+export async function removeAdminByUid(targetUid: string): Promise<void> {
+  const cleanUid = targetUid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error("Invalid Firebase Auth UID format.");
+  }
+  const pathStr = `${ADMINS_COLL}/${cleanUid}`;
+  try {
+    await deleteDoc(doc(db, ADMINS_COLL, cleanUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, pathStr);
+  }
+}
+
+/**
+ * Ensures standard system configs exist and are up-to-date in Firestore.
+ * Only executes writes when an authorized Admin is signed in.
  */
 export async function seedInitialDatabaseIfEmpty() {
+  if (!auth.currentUser || !auth.currentUser.emailVerified) {
+    return;
+  }
+
   try {
-    // 1. Seed Configs (if missing)
     const configs = [
       { id: "pumps", default: PUMP_DATA },
       { id: "batteries", default: BATTERY_DATA },
@@ -100,13 +157,23 @@ export async function seedInitialDatabaseIfEmpty() {
 
       const shouldSeed =
         !snap.exists() ||
+        (cfg.id === "pumps" &&
+          (!Array.isArray(snap.data()?.troubles) ||
+            !snap.data()?.troubles.some((t: any) => t.id === "p-hydromax-install"))) ||
         (cfg.id === "kits" &&
           (!snap.data()?.items ||
             snap.data()?.items.length < KITS_DATA.length ||
             !snap.data()?.items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX"))) ||
         (cfg.id === "controllers" &&
           (!Array.isArray(snap.data()?.troubles) ||
-            !snap.data()?.troubles.some((t: any) => t.id === "csd2-startup"))) ||
+            !snap.data()?.troubles.some((t: any) => t.id === "csd2-startup") ||
+            !snap.data()?.troubles.some((t: any) =>
+              t.checks?.some((c: string) => c.includes("Vmp >= 54 V"))
+            ) ||
+            !Array.isArray(snap.data()?.ledCodes) ||
+            !snap.data()?.ledCodes.some((l: any) =>
+              l.meaning?.includes("MPPT On")
+            ))) ||
         (cfg.id === "batteries" &&
           (!Array.isArray(snap.data()?.troubles) ||
             !snap.data()?.troubles.some((t: any) => t.id === "csb2-setup-runtime")));
@@ -114,41 +181,13 @@ export async function seedInitialDatabaseIfEmpty() {
       if (shouldSeed) {
         try {
           await setDoc(docRef, cfg.default);
-          console.log(`Seeded or updated default config for: ${cfg.id}`);
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, `${CONFIGS_COLL}/${cfg.id}`);
         }
       }
     }
-
-    // 2. Seed Default User (if users list is empty)
-    const usersCollRef = collection(db, USERS_COLL);
-    let usersSnap;
-    try {
-      usersSnap = await getDocs(usersCollRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, USERS_COLL);
-      return;
-    }
-
-    if (usersSnap.empty) {
-      const defaultUser: UserCredential = {
-        id: "admin",
-        username: "admin",
-        password: "sunculture",
-        name: "Lead Field Engineer",
-        role: "Manager",
-        createdAt: new Date().toISOString()
-      };
-      try {
-        await setDoc(doc(db, USERS_COLL, "admin"), defaultUser);
-        console.log("Seeded default administrator login: admin / sunculture");
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `${USERS_COLL}/admin`);
-      }
-    }
   } catch (err) {
-    console.error("Database pre-seeding failed:", err);
+    console.error("Database config sync skipped:", err instanceof Error ? err.message : "Error");
   }
 }
 
@@ -156,54 +195,46 @@ export async function seedInitialDatabaseIfEmpty() {
  * Listeners for real-time syncing of configurations
  */
 export function syncPumpConfig(onUpdate: (data: any) => void) {
-  const pathStr = `${CONFIGS_COLL}/pumps`;
   return onSnapshot(
-    doc(db, CONFIGS_COLL, "pumps"), 
+    doc(db, CONFIGS_COLL, "pumps"),
     (snap) => {
       if (snap.exists()) {
         onUpdate(snap.data());
       }
     },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, pathStr);
+    () => {
+      // Fallback safely to bundled offline specs when offline or unavailable
     }
   );
 }
 
 export function syncBatteryConfig(onUpdate: (data: any) => void) {
-  const pathStr = `${CONFIGS_COLL}/batteries`;
   return onSnapshot(
-    doc(db, CONFIGS_COLL, "batteries"), 
+    doc(db, CONFIGS_COLL, "batteries"),
     (snap) => {
       if (snap.exists()) {
         onUpdate(snap.data());
       }
     },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, pathStr);
-    }
+    () => {}
   );
 }
 
 export function syncControllerConfig(onUpdate: (data: any) => void) {
-  const pathStr = `${CONFIGS_COLL}/controllers`;
   return onSnapshot(
-    doc(db, CONFIGS_COLL, "controllers"), 
+    doc(db, CONFIGS_COLL, "controllers"),
     (snap) => {
       if (snap.exists()) {
         onUpdate(snap.data());
       }
     },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, pathStr);
-    }
+    () => {}
   );
 }
 
 export function syncKitsConfig(onUpdate: (items: any[]) => void) {
-  const pathStr = `${CONFIGS_COLL}/kits`;
   return onSnapshot(
-    doc(db, CONFIGS_COLL, "kits"), 
+    doc(db, CONFIGS_COLL, "kits"),
     (snap) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -212,16 +243,13 @@ export function syncKitsConfig(onUpdate: (items: any[]) => void) {
         }
       }
     },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, pathStr);
-    }
+    () => {}
   );
 }
 
 export function syncSlaConfig(onUpdate: (items: any[]) => void) {
-  const pathStr = `${CONFIGS_COLL}/sla`;
   return onSnapshot(
-    doc(db, CONFIGS_COLL, "sla"), 
+    doc(db, CONFIGS_COLL, "sla"),
     (snap) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -230,20 +258,17 @@ export function syncSlaConfig(onUpdate: (items: any[]) => void) {
         }
       }
     },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, pathStr);
-    }
+    () => {}
   );
 }
 
 /**
- * Universal updates to Cloud configs
+ * Cloud configuration writes (enforced by Firestore rules for verified Admins only)
  */
 export async function savePumpsConfig(data: any) {
   const pathStr = `${CONFIGS_COLL}/pumps`;
   try {
-    const docRef = doc(db, CONFIGS_COLL, "pumps");
-    await setDoc(docRef, data);
+    await setDoc(doc(db, CONFIGS_COLL, "pumps"), data);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, pathStr);
   }
@@ -252,8 +277,7 @@ export async function savePumpsConfig(data: any) {
 export async function saveBatteriesConfig(data: any) {
   const pathStr = `${CONFIGS_COLL}/batteries`;
   try {
-    const docRef = doc(db, CONFIGS_COLL, "batteries");
-    await setDoc(docRef, data);
+    await setDoc(doc(db, CONFIGS_COLL, "batteries"), data);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, pathStr);
   }
@@ -262,8 +286,7 @@ export async function saveBatteriesConfig(data: any) {
 export async function saveControllersConfig(data: any) {
   const pathStr = `${CONFIGS_COLL}/controllers`;
   try {
-    const docRef = doc(db, CONFIGS_COLL, "controllers");
-    await setDoc(docRef, data);
+    await setDoc(doc(db, CONFIGS_COLL, "controllers"), data);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, pathStr);
   }
@@ -272,8 +295,7 @@ export async function saveControllersConfig(data: any) {
 export async function saveKitsConfig(items: any[]) {
   const pathStr = `${CONFIGS_COLL}/kits`;
   try {
-    const docRef = doc(db, CONFIGS_COLL, "kits");
-    await setDoc(docRef, { name: "KITS_DATA", items });
+    await setDoc(doc(db, CONFIGS_COLL, "kits"), { name: "KITS_DATA", items });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, pathStr);
   }
@@ -282,94 +304,8 @@ export async function saveKitsConfig(items: any[]) {
 export async function saveSlaConfig(items: any[]) {
   const pathStr = `${CONFIGS_COLL}/sla`;
   try {
-    const docRef = doc(db, CONFIGS_COLL, "sla");
-    await setDoc(docRef, { items });
+    await setDoc(doc(db, CONFIGS_COLL, "sla"), { items });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, pathStr);
-  }
-}
-
-/**
- * Real-time active logins listener
- */
-export function syncUsersList(onUpdate: (users: UserCredential[]) => void) {
-  const usersCollRef = collection(db, USERS_COLL);
-  return onSnapshot(
-    usersCollRef, 
-    (snap) => {
-      const list: UserCredential[] = [];
-      snap.forEach((docSnap) => {
-        list.push(docSnap.data() as UserCredential);
-      });
-      // Sort alphabetically by name
-      list.sort((a, b) => a.name.localeCompare(b.name));
-      onUpdate(list);
-    },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, USERS_COLL);
-    }
-  );
-}
-
-/**
- * Add a new user login to database
- * Enforces username lowercase and doc-ID uniqueness
- */
-export async function addUserCredential(user: Omit<UserCredential, "id">) {
-  const cleanUsername = user.username.trim().toLowerCase();
-  if (!cleanUsername) {
-    throw new Error("Username cannot be empty");
-  }
-
-  const docRef = doc(db, USERS_COLL, cleanUsername);
-  let snap;
-  try {
-    snap = await getDoc(docRef);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, `${USERS_COLL}/${cleanUsername}`);
-    return;
-  }
-
-  if (snap.exists()) {
-    throw new Error(`Username '${cleanUsername}' is already taken`);
-  }
-
-  const newUser: UserCredential = {
-    id: cleanUsername,
-    username: cleanUsername,
-    password: user.password,
-    name: user.name.trim(),
-    role: user.role,
-    createdAt: new Date().toISOString()
-  };
-
-  try {
-    await setDoc(docRef, newUser);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `${USERS_COLL}/${cleanUsername}`);
-  }
-}
-
-/**
- * Removes a specific login
- */
-export async function deleteUserCredential(userId: string) {
-  const docRef = doc(db, USERS_COLL, userId);
-  try {
-    await deleteDoc(docRef);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `${USERS_COLL}/${userId}`);
-  }
-}
-
-/**
- * Updates an existing login's fields
- */
-export async function updateUserCredential(userId: string, updates: Partial<UserCredential>) {
-  const docRef = doc(db, USERS_COLL, userId);
-  try {
-    await updateDoc(docRef, updates);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `${USERS_COLL}/${userId}`);
   }
 }

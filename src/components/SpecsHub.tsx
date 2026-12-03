@@ -1,13 +1,21 @@
 import { useState, useEffect, useRef, Fragment } from "react";
-import { PUMP_DATA, BATTERY_DATA, CONTROLLER_DATA, KITS_DATA } from "../data/kbData";
-import { Cpu, BatteryCharging, Waves, Info, Search, Layers, Tag } from "lucide-react";
+import {
+  PUMP_DATA,
+  BATTERY_DATA,
+  CONTROLLER_DATA,
+  KITS_DATA,
+  BUNDLE_PERFORMANCE_DATA,
+  SELLABLE_HEAD_FLOW_DATA,
+} from "../data/kbData";
+import { Cpu, BatteryCharging, Waves, Info, Search, Layers, Tag, Gauge } from "lucide-react";
 import { SPARE_PARTS_EXTRA_ITEMS } from "../data/sparePartsData";
 
 export interface SpecsHubNavigation {
-  target?: "kits" | "extra" | "specs";
+  target?: "kits" | "extra" | "specs" | "performance";
   kitIdx?: number;
   extraSearch?: string;
   specSearch?: string;
+  bundleId?: string;
   nonce: number;
 }
 
@@ -29,6 +37,8 @@ export default function SpecsHub({
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedKitIdx, setSelectedKitIdx] = useState(0);
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
+  const [isPerfOpen, setIsPerfOpen] = useState(false);
+  const [activePerfTab, setActivePerfTab] = useState<string>("sellable");
 
   // Extra spare parts & prices states (-1 = All Items preview)
   const extraItems = SPARE_PARTS_EXTRA_ITEMS;
@@ -57,6 +67,14 @@ export default function SpecsHub({
       setSearchTerm(initialNavigation.specSearch || "");
       setTimeout(() => {
         document.getElementById("retractable-specs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    } else if (initialNavigation.target === "performance") {
+      setIsPerfOpen(true);
+      if (initialNavigation.bundleId) {
+        setActivePerfTab(initialNavigation.bundleId);
+      }
+      setTimeout(() => {
+        document.getElementById("bundle-performance-specs")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
     }
   }, [initialNavigation?.nonce]);
@@ -491,6 +509,129 @@ export default function SpecsHub({
                   Clear Search
                 </button>
               </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 3. Bundle Performance & Sellable Head / Flow Rate Section */}
+      <div className="bg-[#0d0d0d] rounded-2xl border border-[#1a1a1a] shadow-lg overflow-hidden mb-4" id="bundle-performance-specs">
+        <button
+          onClick={() => setIsPerfOpen(!isPerfOpen)}
+          className="w-full text-left p-6 flex justify-between items-center bg-[#111] hover:bg-[#151515] transition-colors cursor-pointer select-none"
+          id="toggle-bundle-performance-btn"
+        >
+          <div className="flex items-center gap-3">
+            <Gauge className="w-5.5 h-5.5 text-amber-500" />
+            <div>
+              <h3 className="text-base font-serif font-medium text-white flex items-center gap-2">
+                Bundle Performance &amp; Sellable Head / Flow Rate
+                <span className="text-amber-550 font-sans tracking-wide">
+                  {isPerfOpen ? " ▾" : " ▸"}
+                </span>
+              </h3>
+              <p className="text-xs text-gray-400 mt-1">
+                Head (m) vs Flow Rate (L/h) curves across ClimateSmartDirect 2 (Falcon), ClimateSmartBattery 2, and ClimateSmartDirect (Legacy).
+              </p>
+            </div>
+          </div>
+          <div className="text-xs font-mono font-medium text-amber-550 bg-[#0d0d0d] px-3.5 py-1.5 rounded-full border border-[#222]">
+            {isPerfOpen ? "CLOSE TABLES" : "VIEW FLOW TABLES"}
+          </div>
+        </button>
+
+        {isPerfOpen && (
+          <div className="p-6 border-t border-[#1a1a1a] space-y-5 bg-[#0a0a0a] animate-fadeIn">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActivePerfTab("sellable")}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                  activePerfTab === "sellable"
+                    ? "bg-[#181818] border-amber-500/40 text-amber-400 font-semibold shadow-md"
+                    : "bg-transparent border-[#1f1f1f] text-gray-400 hover:text-white hover:bg-[#111]"
+                }`}
+              >
+                Sellable Head &amp; Flow Rate
+              </button>
+              {BUNDLE_PERFORMANCE_DATA.map((tbl) => (
+                <button
+                  key={tbl.id}
+                  type="button"
+                  onClick={() => setActivePerfTab(tbl.id)}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                    activePerfTab === tbl.id
+                      ? "bg-[#181818] border-amber-500/40 text-amber-400 font-semibold shadow-md"
+                      : "bg-transparent border-[#1f1f1f] text-gray-400 hover:text-white hover:bg-[#111]"
+                  }`}
+                >
+                  {tbl.bundleName}
+                </button>
+              ))}
+            </div>
+
+            {activePerfTab === "sellable" ? (
+              <div className="overflow-x-auto rounded-xl border border-[#1a1a1a] bg-[#0d0d0d]">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#1a1a1a] bg-[#111] text-amber-400 font-mono text-[10px] uppercase tracking-wider">
+                      <th className="py-3 px-4 font-bold">Product Bundle</th>
+                      <th className="py-3 px-4 font-bold">Pump</th>
+                      <th className="py-3 px-4 font-bold text-right">Sellable Head (m)</th>
+                      <th className="py-3 px-4 font-bold text-right">Flow Rate (L/h)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#151515]">
+                    {SELLABLE_HEAD_FLOW_DATA.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-[#111]/40 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-white">{row.bundle}</td>
+                        <td className="py-3 px-4 text-gray-300">{row.pump}</td>
+                        <td className="py-3 px-4 font-mono text-right text-amber-400 font-bold">{row.sellableHeadM} m</td>
+                        <td className="py-3 px-4 font-mono text-right text-emerald-400 font-bold">{row.flowRateLph.toLocaleString()} L/h</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              BUNDLE_PERFORMANCE_DATA.filter((t) => t.id === activePerfTab).map((tbl) => (
+                <div key={tbl.id} className="space-y-2">
+                  <div className="text-xs font-semibold text-gray-300 font-mono">
+                    {tbl.bundleName} — Flow Rate (L/h) by Total Head (m)
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-[#1a1a1a] bg-[#0d0d0d]">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#1a1a1a] bg-[#111] text-amber-400 font-mono text-[10px] uppercase">
+                          <th className="py-3 px-4 font-bold whitespace-nowrap">Head (m) / Pump</th>
+                          {tbl.heads.map((h) => (
+                            <th key={h} className="py-3 px-3 font-bold text-right whitespace-nowrap">
+                              {h}m
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#151515]">
+                        {tbl.rows.map((r) => (
+                          <tr key={r.pump} className="hover:bg-[#111]/40 transition-colors">
+                            <td className="py-3 px-4 font-semibold text-white whitespace-nowrap">
+                              {r.pump}
+                            </td>
+                            {tbl.heads.map((h) => {
+                              const val = r.flowsByHead[h];
+                              return (
+                                <td key={h} className="py-3 px-3 font-mono text-right text-gray-300 whitespace-nowrap">
+                                  {val === undefined || val === null ? "-" : val.toLocaleString()}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))
             )}
           </div>
         )}

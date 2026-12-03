@@ -46,18 +46,16 @@ export interface FieldTicket {
   selectedIssueId: string;
   selectedIssueTitle: string;
   notes: string;
-  completedChecks: string[]; // List of check titles/indices marked successful
+  completedChecks: string[];
   fieldActionDone: string;
   status: "resolved" | "referred_support";
 }
 
-export interface UserCredential {
-  id: string;
-  username: string;
-  password: string;
+export interface AdminProfile {
+  uid: string;
   name: string;
-  role: "Manager" | "Admin" | "Field Engineer" | "OA";
-  createdAt: string;
+  email: string | null;
+  role: "Admin";
 }
 
 export interface SparePartItem {
@@ -76,4 +74,3 @@ export interface SparePartCategory {
   name: string;
   items: SparePartItem[];
 }
-

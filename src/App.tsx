@@ -3,16 +3,17 @@ import SpecsHub, { SpecsHubNavigation } from "./components/SpecsHub";
 import TroubleWizard from "./components/TroubleWizard";
 import AdminPanel from "./components/AdminPanel";
 import SunCultureLogo from "./components/SunCultureLogo";
-import { UserCredential } from "./types";
+import { AdminProfile } from "./types";
 import { SPARE_PARTS_EXTRA_ITEMS } from "./data/sparePartsData";
-import { 
-  seedInitialDatabaseIfEmpty, 
-  syncPumpConfig, 
-  syncBatteryConfig, 
-  syncControllerConfig, 
-  syncKitsConfig, 
-  syncSlaConfig, 
-  syncUsersList 
+import { auth, onAuthStateChanged } from "./lib/firebase";
+import {
+  seedInitialDatabaseIfEmpty,
+  verifyOrBootstrapAdmin,
+  syncPumpConfig,
+  syncBatteryConfig,
+  syncControllerConfig,
+  syncKitsConfig,
+  syncSlaConfig
 } from "./lib/dbService";
 import {
   PUMP_DATA,
@@ -20,7 +21,9 @@ import {
   CONTROLLER_DATA,
   KITS_DATA,
   RAW_MARKDOWN_CONTENT,
-  SLA_DATA
+  SLA_DATA,
+  BUNDLE_PERFORMANCE_DATA,
+  SELLABLE_HEAD_FLOW_DATA
 } from "./data/kbData";
 import {
   Moon,
@@ -57,9 +60,22 @@ const loadInitialData = <T,>(key: string, defaultValue: T): T => {
           return defaultValue;
         }
       }
+      if (key === "sunculture_custom_pumps" && parsed && Array.isArray(parsed.troubles)) {
+        const hasHydroMaxInstall = parsed.troubles.some((t: any) => t.id === "p-hydromax-install");
+        if (!hasHydroMaxInstall) {
+          localStorage.setItem(key, JSON.stringify(defaultValue));
+          return defaultValue;
+        }
+      }
       if (key === "sunculture_custom_controllers" && parsed && Array.isArray(parsed.troubles)) {
         const hasCsd2 = parsed.troubles.some((t: any) => t.id === "csd2-startup");
-        if (!hasCsd2) {
+        const hasVmp54 = parsed.troubles.some((t: any) =>
+          t.checks?.some((c: string) => c.includes("Vmp >= 54 V"))
+        );
+        const hasMergedCsd1 =
+          Array.isArray(parsed.ledCodes) &&
+          parsed.ledCodes.some((l: any) => l.meaning?.includes("MPPT On"));
+        if (!hasCsd2 || !hasVmp54 || !hasMergedCsd1) {
           localStorage.setItem(key, JSON.stringify(defaultValue));
           return defaultValue;
         }
@@ -109,7 +125,7 @@ export default function App() {
     issueId?: string;
     ledCode?: string;
     nonce: number;
-  }>({ system: "leds", nonce: 0 });
+  }>({ system: "controllers", nonce: 0 });
 
   const [specsNav, setSpecsNav] = useState<SpecsHubNavigation | null>(null);
 
@@ -161,57 +177,71 @@ export default function App() {
   const [kitsState, setKitsState] = useState(() => loadInitialData("sunculture_custom_kits", KITS_DATA));
   const [slaState, setSlaState] = useState(() => loadInitialData("sunculture_custom_sla", SLA_DATA));
 
-  // Secure local credentials tracking
-  const [currentUser, setCurrentUser] = useState<UserCredential | null>(() => {
-    try {
-      const userStr = localStorage.getItem("sunculture_active_user");
-      if (userStr) return JSON.parse(userStr);
-    } catch (e) {
-      console.error("Local storage auth read failed:", e);
-    }
-    return null;
-  });
+  // Authenticated Admin session held in React memory only (never stored in localStorage)
+  const [adminUser, setAdminUser] = useState<AdminProfile | null>(null);
 
-  const [usersList, setUsersList] = useState<UserCredential[]>([]);
-
-  // Real-time Firestore Cloud Synchronization Effect Hook
   useEffect(() => {
-    // 1. Initial pre-seeding check for Firestore layout rules
-    seedInitialDatabaseIfEmpty();
-
-    // 2. Attach real-time onSnapshot listeners from dbService
-    const unsubPumps = syncPumpConfig((data) => {
-      if (data) setPumpState(data);
+    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const isAllowed = await verifyOrBootstrapAdmin(firebaseUser);
+        if (isAllowed) {
+          setAdminUser({
+            uid: firebaseUser.uid,
+            name: firebaseUser.displayName || "Authorized Admin",
+            email: firebaseUser.email,
+            role: "Admin",
+          });
+          await seedInitialDatabaseIfEmpty();
+          return;
+        }
+      }
+      setAdminUser(null);
     });
-    
+    return () => unsubAuth();
+  }, []);
+
+  // Real-time Firestore Cloud Synchronization Effect Hook (read-only for field technicians)
+  useEffect(() => {
+    const unsubPumps = syncPumpConfig((data) => {
+      if (data?.troubles?.some((t: any) => t.id === "p-hydromax-install")) {
+        setPumpState(data);
+      }
+    });
+
     const unsubBatteries = syncBatteryConfig((data) => {
-      if (data) setBatteryState(data);
+      if (data?.troubles?.some((t: any) => t.id === "csb2-setup-runtime")) {
+        setBatteryState(data);
+      }
     });
 
     const unsubControllers = syncControllerConfig((data) => {
-      if (data) setControllerState(data);
+      if (
+        data?.troubles?.some((t: any) => t.id === "csd2-startup") &&
+        Array.isArray(data?.ledCodes) &&
+        data.ledCodes.some((l: any) => l.meaning?.includes("MPPT On"))
+      ) {
+        setControllerState(data);
+      }
     });
 
     const unsubKits = syncKitsConfig((items) => {
-      if (items) setKitsState(items);
+      if (Array.isArray(items) && items.some((k: any) => k.name === "CSD2 + SURFACE PUMP MAX")) {
+        setKitsState(items);
+      }
     });
 
     const unsubSla = syncSlaConfig((items) => {
-      if (items) setSlaState(items);
+      if (Array.isArray(items) && items.length > 0) {
+        setSlaState(items);
+      }
     });
 
-    const unsubUsers = syncUsersList((list) => {
-      if (list) setUsersList(list);
-    });
-
-    // Unsubscribe listeners on component unmount
     return () => {
       unsubPumps();
       unsubBatteries();
       unsubControllers();
       unsubKits();
       unsubSla();
-      unsubUsers();
     };
   }, []);
 
@@ -231,7 +261,7 @@ export default function App() {
     const query = raw.toLowerCase();
     const matches: UniversalSearchMatch[] = [];
 
-    // 1. Diagnostic Wizard: LED Signals
+    // 1. Diagnostic Wizard: CSDs (CSD1 LED Signals)
     (controllerState?.ledCodes || []).forEach((led: any, idx: number) => {
       if (
         led.code?.toLowerCase().includes(query) ||
@@ -240,7 +270,7 @@ export default function App() {
       ) {
         matches.push({
           id: `led-${idx}-${led.code}`,
-          section: "Wizard • LED Signals",
+          section: "Wizard • CSDs (CSD1 LED Signals)",
           title: led.code,
           subtitle: led.meaning,
           onSelect: () => {
@@ -322,6 +352,45 @@ export default function App() {
           subtitle: cat.modelDetails || cat.description,
           onSelect: () => {
             setSpecsNav({ target: "specs", specSearch: raw, nonce: Date.now() });
+            setActiveTab("specs");
+          },
+        });
+      }
+    });
+
+    // 3b. Specs Sheet: Bundle Performance & Sellable Head/Flow Rate
+    BUNDLE_PERFORMANCE_DATA.forEach((tbl) => {
+      const matchedRows = tbl.rows.filter((r) => r.pump.toLowerCase().includes(query));
+      if (tbl.bundleName.toLowerCase().includes(query) || matchedRows.length > 0) {
+        matches.push({
+          id: `perf-${tbl.id}`,
+          section: "Specs • Bundle Performance",
+          title: tbl.bundleName,
+          subtitle: matchedRows.length > 0
+            ? `Flow curves for ${matchedRows.map((r) => r.pump).join(", ")}`
+            : `Head vs Flow Rate table (${tbl.heads[0]}m – ${tbl.heads[tbl.heads.length - 1]}m)`,
+          onSelect: () => {
+            setSpecsNav({ target: "performance", bundleId: tbl.id, nonce: Date.now() });
+            setActiveTab("specs");
+          },
+        });
+      }
+    });
+
+    SELLABLE_HEAD_FLOW_DATA.forEach((row, idx) => {
+      if (
+        row.bundle.toLowerCase().includes(query) ||
+        row.pump.toLowerCase().includes(query) ||
+        "sellable head".includes(query) ||
+        "flow rate".includes(query)
+      ) {
+        matches.push({
+          id: `sellable-${idx}-${row.bundle}-${row.pump}`,
+          section: "Specs • Sellable Head & Flow",
+          title: `${row.bundle} — ${row.pump}`,
+          subtitle: `Sellable Head: ${row.sellableHeadM} m • Flow Rate: ${row.flowRateLph.toLocaleString()} L/h`,
+          onSelect: () => {
+            setSpecsNav({ target: "performance", bundleId: "sellable", nonce: Date.now() });
             setActiveTab("specs");
           },
         });
@@ -989,13 +1058,11 @@ export default function App() {
                 {/* Centerpiece: Portal Check-In & Administration */}
                 <div className="max-w-4xl mx-auto" id="centered-portal">
                   <AdminPanel
-                    currentUser={currentUser}
-                    setCurrentUser={setCurrentUser}
-                    usersList={usersList}
+                    adminUser={adminUser}
+                    setAdminUser={setAdminUser}
                     pumpState={pumpState}
                     batteryState={batteryState}
                     controllerState={controllerState}
-                    kitsState={kitsState}
                     slaState={slaState}
                   />
                 </div>

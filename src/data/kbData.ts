@@ -57,6 +57,25 @@ export interface MaterialsKit {
   items: KitItem[];
 }
 
+export interface BundlePerformanceRow {
+  pump: string;
+  flowsByHead: Record<number, number | null>;
+}
+
+export interface BundlePerformanceTable {
+  id: string;
+  bundleName: string;
+  heads: number[];
+  rows: BundlePerformanceRow[];
+}
+
+export interface SellablePerformanceRow {
+  bundle: string;
+  pump: string;
+  sellableHeadM: number;
+  flowRateLph: number;
+}
+
 export const PUMP_DATA: CategoryData = {
   id: "pumps",
   name: "Pump Systems (Submersible & Surface Pumps)",
@@ -281,6 +300,159 @@ export const PUMP_DATA: CategoryData = {
         "Solder or securely splice broken link blocks."
       ],
       supportThreshold: "If non-FCR, assign an engineer to assess the cable integrity or escalate to SSC and T&R teams."
+    },
+    {
+      id: "p-hydromax-install",
+      title: "HydroMax Installation (Engineer Only): Priming, Outlet, Suction Pipe & Setup",
+      symptoms: [
+        "New HydroMax surface pump field installation, priming, or pipe setup verification",
+        "Customer needs setup specs for solar panels, 50 mm HDPE pipe, connectors, or foot valve"
+      ],
+      causes: [
+        "All installation tasks must be performed strictly by a qualified field engineer",
+        "Unprimed pumping chamber, missing PTFE thread seal, loose camlock, or wrong panel/pipe sizing"
+      ],
+      checks: [
+        "Engineer Setup Requirements — Panels: Configure 2 × 360 W solar panels in series (Vmp >= 54 V).",
+        "Engineer Setup Requirements — Pipe & Heads: Use 50 mm HDPE pipe (PN10 preferred); keep delivery head below 20 m and suction head below 7 m.",
+        "Engineer Setup Requirements — Connectors & Foot Valve: Ensure MC4 and C13–C14 connectors are rated above 10 A, locked and secured; use the recommended foot valve and NEVER install it on muddy ground.",
+        "Prime & Connect Outlet Step 1: Open the elbow and male adapter connection and pour clean water until the pumping chamber is filled and water flows out from the pump inlet.",
+        "Prime & Connect Outlet Step 2: Connect the elbow and male adapter back to the pump outlet and seal all threaded connections with PTFE tape.",
+        "Prime & Connect Outlet Step 3: Connect the delivery pipe firmly to the male adapter.",
+        "Connect Suction Pipe & Start Step 1: Attach and secure the suction/inlet pipe to the camlock on the pump inlet, then submerge the suction pipe in water.",
+        "Connect Suction Pipe & Start Step 2: Connect the pump to the controller (after checking fault status) to run the pump."
+      ],
+      actions: [
+        "Complete full engineer priming, PTFE sealing, camlock securing, and 2 × 360 W series setup."
+      ],
+      cxProcedures: [
+        "Installation Notice: All HydroMax installations, priming, and pipework setups are performed strictly by an Engineer — schedule/assign an Engineer rather than instructing the customer to assemble the pump."
+      ],
+      supportThreshold: "Engineer-only installation workflow; escalate hardware/head constraints above 20 m delivery or 7 m suction to Aftersales / Engineering."
+    },
+    {
+      id: "p-rainmaker-troubles",
+      title: "RainMaker Pump Troubleshooting: No Run, No Output, Reduced Flow, Vibration & Leaks",
+      symptoms: [
+        "Pump does not run or runs with zero water output at outlet",
+        "Reduced pump flow during operation",
+        "Pump is noisy or vibrates heavily",
+        "Water leakages observed at the head unit"
+      ],
+      causes: [
+        "Disconnected pump/sensor cable, faulty motor, or controller off / battery depleted",
+        "Blocked intake openings, pump drawing in air, delivery head too great, kinked HDPE pipe, or pipeline leaks",
+        "Low power supply / cuts along cable, clogged impeller chamber (algae/plastics/sedimentation), or wrong cable sequence at terminal block",
+        "Under-voltage (< 36 V supplied to controller) or loose tightening bolts causing noise/vibration",
+        "Poor O-ring coupling at head unit during installation or low-quality head unit"
+      ],
+      checks: [
+        "Cable & Motor Check (Engineer): Inspect pump and sensor cable connections, check cable sequence at the terminal block, inspect for cuts along power/pump cables, and test the motor.",
+        "Under-Voltage Check (Engineer): Ensure the controller is supplied with voltage above 36 V.",
+        "Fasteners Check (Engineer): Inspect and ensure all pump tightening bolts are securely fastened.",
+        "Impeller Chamber Disassembly (Engineer Only — opening pump): Unscrew/open pump to clean trapped debris or fibrous material (such as algae or plastics) and sedimentation from the impeller chamber.",
+        "Pipeline & Head Unit Check (Engineer): Seal and tighten all threaded connections, straighten any kinked HDPE pipe, ensure the head-unit O-ring couples properly with the pipe, and replace low-quality head units with a tested and approved head unit.",
+        "Intake & Depth Check (Engineer): Clean blocked intake openings, clear surrounding objects, verify pump is fully submerged (not drawing air), and adjust delivery height to recommended head."
+      ],
+      actions: [
+        "Check terminal block sequence, > 36 V supply, bolts, O-ring head unit seal, and disassemble impeller chamber if debris is trapped."
+      ],
+      cxProcedures: [
+        "Controller / Battery Check: Guide the customer to verify the controller is turned ON (or battery is charged) and visually confirm the pump and sensor cables are connected without visible kinks in the HDPE pipe.",
+        "Escalation: Any task requiring pulling/opening the pump, cleaning a clogged impeller chamber, fixing head-unit O-ring leaks, or replacing faulty motors must be escalated to an Engineer / Aftersales support."
+      ],
+      supportThreshold: "Escalate faulty motors, impeller chamber blockages, or recurring head-unit leaks to Engineer dispatch / Aftersales."
+    },
+    {
+      id: "p-hydromax-flow-air-valve",
+      title: "HydroMax Troubleshooting: No Flow at Delivery, Air Bubbles, Foot Valve & Cracked Body",
+      symptoms: [
+        "Pump running normally, but no flow at delivery outlet (or loud noise above 20 m head)",
+        "Air bubbles / intermittent pulsing delivery during pumping (accelerates seal wear)",
+        "Broken foot valve or mud sealing foot valve holes",
+        "Cracks observed on the cast-iron HydroMax pump body"
+      ],
+      causes: [
+        "Pump not primed or priming nut loose; controller displaying a fault",
+        "Delivery head above 20 m or suction head above 7 m",
+        "Non-return valve clogged with debris or broken/mud-clogged foot valve",
+        "Suction pipe not fully submerged, punctured suction pipe, or camlock air leak",
+        "Cast-iron pump body dropped onto hard surface or hammered during installation/transport"
+      ],
+      checks: [
+        "No Flow — Priming & Fault Clear (Engineer): Fill the priming chamber fully and close the priming nut tightly; check controller fault schema, clear any error, and rerun.",
+        "No Flow — Head & Non-Return Valve (Engineer Only to open valve): Verify delivery head < 20 m and suction head < 7 m; clean non-return valve and spring (or fit recommended foot valve).",
+        "Air Bubbles — Suction Line Audit (Engineer): Check full suction line (source, pipe, every fitting) as one system; verify water level/source recharge rate, seal punctured suction pipe with silicone sealant (or replace pipe), and thread camlock tightly onto inlet using thread seal.",
+        "Foot Valve Issues (Engineer): Clean mud off valve holes periodically, never install on muddy ground, and replace broken foot valve with recommended version.",
+        "Pump Body Cracks (Engineer Handling): Cast iron resists pressure but not shock — handle on stable ground, secure during transport, never hammer pump/rotor/adaptors, and use correct tools (replace cracked body)."
+      ],
+      actions: [
+        "Re-prime tightly, seal suction/camlock air leaks, replace faulty foot valve, and enforce cast-iron safe handling."
+      ],
+      cxProcedures: [
+        "Check Water Level & Controller Screen: Ask customer to confirm suction pipe is fully submerged in water (check source recharge rate) and report any fault shown on the controller screen.",
+        "Check Elevation & Ground Placement: Confirm delivery height is below 20 m, suction depth is below 7 m, and foot valve is suspended clear of muddy ground.",
+        "Care Warning: Remind customer/operator NEVER to hammer the pump, rotor, or adaptors, as the cast-iron body cracks from impact/dropping."
+      ],
+      supportThreshold: "Assign an Engineer for camlock/suction sealing, foot valve replacement, non-return valve cleaning, or cracked pump body replacement."
+    },
+    {
+      id: "p-hydromax-service",
+      title: "HydroMax Service (Engineer Only): Pump Chamber, Impeller & Non-Return Valve Disassembly",
+      symptoms: [
+        "Impeller jammed with sediment or refusing to rotate freely inside HydroMax chamber",
+        "Non-return valve debris, weak tension spring, broken rubber seal, or camlock suction leak"
+      ],
+      causes: [
+        "Sediment/debris buildup inside pumping chamber or inlet cap restrainer",
+        "Worn non-return valve tension spring, broken rubber seal, or missing silicone/thread seal"
+      ],
+      checks: [
+        "Pump Chamber & Impeller Step 1 (Engineer Only — opening bolts): Locate and open the disassembly bolts for the target pump section.",
+        "Pump Chamber & Impeller Step 2 (Engineer Only): Separate the pump body cleanly at the disassembly joint.",
+        "Pump Chamber & Impeller Step 3 (Engineer Only): Inspect exposed impeller and pump body; clean all sediment until the impeller rotates freely.",
+        "Non-Return Valve Step 1 (Engineer Only — opening bolt): Open the bolt from the inlet cap restrainer to expose and remove debris from the non-return valve.",
+        "Non-Return Valve Step 2 (Engineer Only): Inspect the tension spring on the non-return valve and confirm it holds proper tension.",
+        "Non-Return Valve Step 3 (Engineer Only): Inspect the rubber seal — if broken, replace the seal immediately.",
+        "Non-Return Valve & Camlock Sealing (Engineer Only): Apply silicone paste where necessary so the inlet section is airtight, and use thread seal when assembling the camlock adaptor so the inlet stays leak-free under suction."
+      ],
+      actions: [
+        "Disassemble pump chamber/inlet cap bolts, clean impeller & valve, replace broken seal, and seal airtight with silicone paste and thread seal."
+      ],
+      cxProcedures: [
+        "Engineer Only Policy: Any service requiring opening bolts or unscrewing the HydroMax pump chamber, impeller housing, or non-return valve is strictly Engineer work — create a Field Service / Engineer dispatch ticket."
+      ],
+      supportThreshold: "Engineer-only service; escalate unrecoverable impeller, housing, or spring damage to Warehouse / T&R."
+    },
+    {
+      id: "p-general-troubles",
+      title: "General Pump Troubleshooting & Routine Maintenance Checks",
+      symptoms: [
+        "Pump does not run at startup or produces reduced flow than expected across pump models",
+        "Scheduled routine maintenance check required (particularly when reduced flow is observed)"
+      ],
+      causes: [
+        "Loose or unconnected power input (improper panel series wiring / Vmp < 54 V) or controller fault",
+        "Kinks on delivery or suction pipe, or wrong HDPE pipe diameter/material",
+        "Faulty internal pump components requiring disassembly",
+        "Accumulated dust/mud on panels, silt/fibres in intake strainer or chamber, or damaged cable insulation"
+      ],
+      checks: [
+        "General — Verify Input Power First (Engineer): Check panel wiring and ensure 2 × 360 W panels are wired in series with Vmp >= 54 V (most startup/flow failures come from input voltage or loose wiring).",
+        "General — Controller & Pump Disassembly (Engineer Only for disassembly): Isolate any controller fault and rerun; if pump itself is faulty, disassemble to find the faulty part and replace if unrecoverable.",
+        "Reduced Flow — Full Pipe Chain Check (Engineer): Walk the full pipe run; cut out any kink on delivery or suction pipe and rejoin with an equal coupling adapter, and verify 50 / 40 / 25 mm diameter HDPE pipe (PN10 preferred) depending on the pump.",
+        "Routine Check 1 — Visual Inspection (Engineer): Inspect pump casing, well sensors, and cables.",
+        "Routine Check 2 & 3 — Rinse & Flush Inside (Engineer): Rinse pump with clean water to remove fibres/mud/particles, then submerge pump in a container of clean water and run briefly to flush the inside.",
+        "Routine Check 4, 5 & 6 — Panels, Strainer & Cable Insulation (Engineer): Remove dust/mud/leaf coverings from solar panels, inspect and clean intake strainer/screen regularly, and inspect cable insulation periodically for cracks or rodent damage."
+      ],
+      actions: [
+        "Verify Vmp >= 54 V series wiring, correct PN10 HDPE pipe diameter/kinks, perform 6 routine maintenance checks, or disassemble faulty pump."
+      ],
+      cxProcedures: [
+        "Basic Customer Visual & Panel Checks: Advise customer to inspect for visible kinks along the pipe, verify panels are clean (no dust, mud, or leaves), and check exposed cable insulation for cracks or rodent damage.",
+        "Engineer Work: Pulling the pump to flush the inside, cutting/rejoining pipes with equal couplings, verifying Vmp >= 54 V, and disassembling any faulty pump must be handled by an Engineer."
+      ],
+      supportThreshold: "Assign an Engineer for Vmp/wiring testing, pipe coupling repairs, pump flushing, or disassembly."
     }
   ],
   faqs: [
@@ -687,52 +859,47 @@ export const CONTROLLER_DATA: CategoryData = {
     {
       code: "LEDs do not display when unit is switched ON",
       meaning: "Faulty CSD Switch / Overvoltage / Loose PV Cables",
-      action: "**Possible Causes:**\n- Faulty CSD switch\n- CSD with overvoltage\n- Loose PV screw block\n- Loosely connected PV MC4 cables\n\n**Troubleshooting Procedure:**\n- Ensure PV cables are connected properly\n- Otherwise escalate the case to SSC or T&R teams"
+      action: "**Possible Causes:**\n- Faulty CSD switch\n- CSD with overvoltage\n- Loose PV screw block\n- Loosely connected PV MC4 cables\n\n**Troubleshooting Procedure:**\n- Ensure PV cables and screw blocks are connected properly\n- Otherwise escalate the case to SSC or T&R teams"
     },
     {
-      code: "Continuous blinking Green LED",
-      meaning: "Pump Cable Disconnected from Controller",
-      action: "**Possible Causes:**\n- Pump cable disconnect from the controller to the pump\n\n**Troubleshooting Procedure:**\n- Check if pump cable is connected to the controller\n- Escalate to SSC and T&R teams"
+      code: "Solid green",
+      meaning: "Pump Switched On (CSD ON)",
+      action: "**Status Confirmation:**\nPump is switched ON — indicates active power whether or not a pump is connected.\n\n**Troubleshooting Procedure:**\n- System powered normally; ensure PV array receives direct sunlight and pump intake stays submerged."
     },
     {
-      code: "Persistent dry run",
-      meaning: "Loose / Broken / Clogged Water Level Sensor",
-      action: "**Possible Causes:**\n- Loose sensor switch\n- Broken sensor jack pin\n- Clogged sensor switch\n\n**Troubleshooting Procedure:**\n- Ensure the water level is sufficient\n- Escalate the case to SSC or T&R teams"
+      code: "Green flashing every 500 ms",
+      meaning: "Pump Stalls / Other Pump Faults / Pump Cable Disconnected",
+      action: "**Possible Causes:**\n- Pump stalls or other pump-related faults (stall detection timeout cut from 10 s to 5 s)\n- Pump cable disconnected from the controller to the pump\n\n**Troubleshooting Procedure:**\n- Check that the pump cable is firmly connected to the controller\n- Inspect pump and power wiring for stalls or faults\n- Escalate to SSC and T&R teams if unresolved"
     },
     {
-      code: "Solid green, blue and red LEDs & pump not running",
-      meaning: "Firmware Glitch / Lockhours Arrears / Device Locked",
-      action: "**Possible Causes:**\n- Firmware Glitch\n- 840/99999 connectivity lockhours/Arrears\n- Device locked\n\n**Troubleshooting Procedure:**\n- Confirm on AMT whether the customer is in arrears\n- Check on IoT to unlock the device and/or adjust the lock hours setting\n- Escalate to SSC and T&R teams if there is no change"
+      code: "Solid green + blue",
+      meaning: "MPPT On (Maximum Power Point Tracking Active)",
+      action: "**Status Confirmation:**\nMPPT (Maximum Power Point Tracking) is ON, delivering maximum available power from the solar panel.\n\n**Troubleshooting Procedure:**\n- Optimal solar tracking active; no corrective action required."
     },
     {
-      code: "Solid green and red LEDs & Pump is not running",
-      meaning: "Available Sunlight Too Low to Run Pump",
-      action: "**Possible Causes:**\n- Available sunlight is too low and the pump cannot run\n\n**Troubleshooting Procedure:**\n- Check weather conditions\n- Assign engineer to assess the panel and/or pump\n- Escalate to SSC and T&R teams"
+      code: "Solid green + red, blinking every 5 s",
+      meaning: "Sunlight Too Low (Pump Cannot Run)",
+      action: "**Possible Causes:**\n- Available sunlight is too low and the pump cannot run\n- Heavy cloud cover, shaded/dirty solar panels, or cable ground resistance issue\n\n**Troubleshooting Procedure:**\n- Check weather conditions and clear any shade/dirt on PV panels\n- Assign an engineer to assess the panel, middle splice waterproof sealing, and/or pump\n- Escalate to SSC and T&R teams if unresolved"
     },
     {
-      code: "Solid Green",
-      meaning: "CSD ON & Pump Working",
-      action: "**Status Confirmation:**\nCSD controller is ON and the water pump is actively working under normal operation.\n\n**Troubleshooting Procedure:**\n- System operating normally; no technician intervention required.\n- Ensure PV array remains in direct sunlight and pump inlet stays submerged."
+      code: "Flashing green, red and blue",
+      meaning: "Well Dry or Dry-Run Sensor Disconnected (Persistent Dry Run)",
+      action: "**Possible Causes:**\n- Well is dry (insufficient water level)\n- Dry-run sensor not connected, loose sensor switch, broken sensor jack pin, or clogged sensor switch\n\n**Troubleshooting Procedure:**\n- Ensure sufficient water level in the well and check sensor switch/jack pin\n- Pump switches off automatically and restarts in under 20 minutes once the sensor is reconnected and the water level rises\n- Escalate to SSC and T&R teams if unresolved"
     },
     {
-      code: "Blinking Green",
-      meaning: "CSD Standby / Tank Full Signal Active",
-      action: "**Status Confirmation:**\nStorage water reservoir is full or CSD controller is in standby sleep mode.\n\n**Troubleshooting Procedure:**\n- Check water tank level.\n- CSD controller will automatically resume pumping as soon as water level drops."
+      code: "Solid green, red and blue",
+      meaning: "Device Locked (IoT / Lockhours / Arrears)",
+      action: "**Possible Causes:**\n- Device locked — unlock from the IoT end\n- 840/99999 connectivity lockhours or customer account in arrears\n- Firmware glitch preventing lock release\n\n**Troubleshooting Procedure:**\n- Confirm on AMT whether the customer is in arrears\n- Check on IoT to unlock the device and/or adjust the lock hours setting\n- Escalate to SSC and T&R teams if there is no change"
     },
     {
-      code: "Solid Green and Red (Ground Fault)",
-      meaning: "Cable Earth Leakage / Ground Resistance Fault",
-      action: "**Possible Causes:**\n- Electrical ground leakage into borewell water from submersible cable splice.\n\n**Troubleshooting Procedure:**\n- Inspect middle splice joint for waterproof sealing breach.\n- Clean and reinstall joint using self-amalgamating vulcanising rubber tape."
+      code: "Green, red and blue flashing for 10 s",
+      meaning: "Motor Profile Changed Successfully",
+      action: "**Status Confirmation:**\nMotor profile configuration changed and saved successfully on CSD1.\n\n**Troubleshooting Procedure:**\n- Wait for the 10-second confirmation flash to finish; the pump is ready under the updated profile."
     },
     {
-      code: "Solid Green and Blue",
-      meaning: "PAYG Pending Activation or GSM Telematics Syncing",
-      action: "**Possible Causes:**\n- Establishing GPRS handshake with SunCulture cellular servers or PAYG credit depleted.\n\n**Troubleshooting Procedure:**\n- Verify GSM cellular signal strength and antenna orientation.\n- Assist customer with solar credit payments."
-    },
-    {
-      code: "Blinking Green, Red and blue",
-      meaning: "OTA Firmware Update / Flash Mode Active",
-      action: "**Possible Causes:**\n- Controller micro-assemblies downloading over-the-air system firmware updates via GPRS modem.\n\n**Troubleshooting Procedure:**\n- STRICT CRITICAL WARNING: Do not isolate power or turn off CSD switch!\n- Wait 10 to 15 minutes for flashing sequence to finalize. System will reboot automatically."
+      code: "Erasing external flash memory (1 s Green -> Red -> Blue)",
+      meaning: "External Flash Memory Erased Successfully",
+      action: "**Status Confirmation:**\nExternal flash memory erase completed successfully — indicated by solid green for 1 s, then solid red for 1 s, then solid blue for 1 s.\n\n**Troubleshooting Procedure:**\n- Proceed with controller configuration or field testing."
     }
   ],
   troubles: [
@@ -1009,12 +1176,12 @@ export const CONTROLLER_DATA: CategoryData = {
         "!CONPUMP (Pump not connected): Disconnect PV, wait 2 minutes for the display to go completely off, reconnect pump and PV firmly, then power on the pump.",
         "!CONPUMP (Wrong configuration): Ensure pump is connected; disconnect PV and wait 2 minutes; reconnect PV and check the boot config (CFG-1 vs CFG-3).",
         "!CONPUMP (Switch config): Hold the green pump button for 65 to 67 s to switch to the right config, disconnect and reconnect PV to save, then power on the pump.",
-        "!PUMP (Connections & cables): Inspect pump wiring for loose connections or broken cables and repair/re-seat securely.",
+        "!PUMP (Connections & cables): Inspect pump wiring for loose connections or broken cables, verify correct pump cable sequence at the terminal block, and verify MC4 / C13–C14 connectors are rated above 10 A and locked.",
         "!PUMP (Terminals & short circuit): Inspect the terminal block for burn marks/melting and check the pump power cable for short circuits.",
-        "!PUMP (Config verification): Confirm the controller is saved on the right configuration for the installed pump."
+        "!PUMP (Fault Schema & Config): Check the controller fault schema, confirm right CFG profile (2 × 360 W in series Vmp >= 54 V for HydroMax / Kubwa Max FM1 bundles; > 36 V under-voltage threshold on RainMaker), clear error, and rerun."
       ],
       actions: [
-        "Power-cycle PV (2-min wait), verify CFG profile (65–67 s hold), and inspect terminal block & pump power cables."
+        "Power-cycle PV (2-min wait), verify CFG profile (65–67 s hold), check >36V / Vmp>=54V input & terminal block sequence, and clear fault schema."
       ],
       cxProcedures: [
         "Guide the customer/technician to confirm the pump cable is firmly plugged into the controller.",
@@ -1414,6 +1581,88 @@ export const KITS_DATA: MaterialsKit[] = [
   }
 ];
 
+export const BUNDLE_PERFORMANCE_DATA: BundlePerformanceTable[] = [
+  {
+    id: "csd2-falcon",
+    bundleName: "ClimateSmart Direct 2 (Falcon)",
+    heads: [1, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80],
+    rows: [
+      {
+        pump: "Kubwa Max FM1",
+        flowsByHead: { 1: 7900, 5: 6800, 10: 5500, 15: 4200, 20: 3200, 25: 2300, 30: 1400, 35: 700, 40: 0 }
+      },
+      {
+        pump: "RainMaker 2S",
+        flowsByHead: { 1: 1269, 10: 1159, 20: 1011, 30: 883, 40: 662, 50: 441, 60: 226, 70: 0 }
+      },
+      {
+        pump: "RainMaker 2S Max",
+        flowsByHead: { 1: 2024, 10: 1888, 20: 1722, 30: 1561, 40: 1391, 50: 1231, 60: 998, 70: 765, 80: 497 }
+      },
+      {
+        pump: "HydroMax Surface Pump",
+        flowsByHead: { 1: 9800, 5: 8200, 10: 5800, 15: 3700, 20: 1500, 25: 0 }
+      }
+    ]
+  },
+  {
+    id: "csb2",
+    bundleName: "ClimateSmartBattery 2",
+    heads: [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65],
+    rows: [
+      {
+        pump: "Kubwa Max FM1",
+        flowsByHead: { 1: 6460, 5: 5240, 10: 3490, 15: 1370, 20: 0 }
+      },
+      {
+        pump: "RainMaker 2S",
+        flowsByHead: { 1: 1220, 5: 1110, 10: 1031, 15: 980, 20: 920, 25: 850, 30: 740, 35: 650, 40: 530, 45: 480, 50: 420, 55: 318, 60: 245, 65: 129 }
+      },
+      {
+        pump: "SR1 Surface Pump",
+        flowsByHead: { 1: 3472, 5: 3111, 10: 1593, 15: 843, 20: 0 }
+      }
+    ]
+  },
+  {
+    id: "csd-legacy",
+    bundleName: "ClimateSmart Direct (Legacy)",
+    heads: [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80],
+    rows: [
+      {
+        pump: "Kubwa Max FM1",
+        flowsByHead: { 1: 6100, 5: 5300, 10: 4900, 15: 3100, 20: 1700, 25: 400, 30: 0 }
+      },
+      {
+        pump: "RainMaker 2S",
+        flowsByHead: { 1: 1270, 5: 1200, 10: 1100, 15: 1020, 20: 930, 25: 860, 30: 720, 35: 560, 40: 430, 45: 330, 50: 220 }
+      },
+      {
+        pump: "RainMaker 2S Max",
+        flowsByHead: { 1: 1330, 5: 1300, 10: 1270, 15: 1250, 20: 1200, 25: 1150, 30: 1050, 35: 1000, 40: 950, 45: 900, 50: 800, 55: 750, 60: 700, 65: 600, 70: 500, 75: 400, 80: 250 }
+      },
+      {
+        pump: "SR1 Surface Pump",
+        flowsByHead: { 1: 2790, 5: 2200, 10: 1265, 15: 565 }
+      }
+    ]
+  }
+];
+
+export const SELLABLE_HEAD_FLOW_DATA: SellablePerformanceRow[] = [
+  { bundle: "ClimateSmartDirect 2", pump: "Kubwa Max FM1", sellableHeadM: 37, flowRateLph: 500 },
+  { bundle: "ClimateSmartDirect 2", pump: "RainMaker 2S", sellableHeadM: 50, flowRateLph: 441 },
+  { bundle: "ClimateSmartDirect 2", pump: "RainMaker 2S Max", sellableHeadM: 80, flowRateLph: 497 },
+  { bundle: "ClimateSmartDirect 2", pump: "HydroMax Surface Pump", sellableHeadM: 20, flowRateLph: 1500 },
+  { bundle: "ClimateSmartBattery 2", pump: "Kubwa Max FM1", sellableHeadM: 17, flowRateLph: 540 },
+  { bundle: "ClimateSmartBattery 2", pump: "RainMaker 2S", sellableHeadM: 45, flowRateLph: 480 },
+  { bundle: "ClimateSmartBattery 2", pump: "SR1 Surface Pump", sellableHeadM: 15, flowRateLph: 843 },
+  { bundle: "ClimateSmartDirect (Legacy)", pump: "Kubwa Max FM1", sellableHeadM: 20, flowRateLph: 1700 },
+  { bundle: "ClimateSmartDirect (Legacy)", pump: "RainMaker 2S", sellableHeadM: 40, flowRateLph: 430 },
+  { bundle: "ClimateSmartDirect (Legacy)", pump: "RainMaker 2S Max", sellableHeadM: 70, flowRateLph: 500 },
+  { bundle: "ClimateSmartDirect (Legacy)", pump: "SR1 Surface Pump", sellableHeadM: 15, flowRateLph: 565 }
+];
+
 export const RAW_MARKDOWN_CONTENT = `# SunCulture Technical Field Operations Guide Book
 
 ## 1. Submersible & Surface Pump Systems
@@ -1433,8 +1682,15 @@ Fully covers the RainMaker2 (RM2S NC), RainMaker2C, RainMaker Kubwa, and Surface
   - *Causes*: Strainer silt block, dusty PV panels, long friction poly runs.
   - *Actions*: Wash solar glasses, clean the water intake netting.
 - **Problem**: Severe casing vibration or rattling (Submersible & Surface Motors).
-  - *Causes*: Sedimentation jams, worn screws, broken spring non-return valves.
-  - *Actions*: Prime pump casing, flush out borehole silts, re-test.
+  - *Causes*: Sedimentation jams, worn screws, broken spring non-return valves, under-voltage (<=36V), loose fasteners.
+  - *Actions*: Prime pump casing, flush out borehole silts, tighten fasteners, supply >36V, re-test.
+- **HydroMax Installation & Service (Engineer Only)**:
+  - *Setup*: 2 x 360 W panels in series (Vmp >= 54 V), 50 mm HDPE PN10 pipe, delivery head <20 m, suction head <7 m, MC4 & C13-C14 (>10 A), recommended foot valve off muddy ground.
+  - *Priming & Outlet*: Fill priming chamber via elbow/male adapter until water flows from inlet; seal threads with PTFE tape; lock camlock suction pipe.
+  - *Service*: Open bolts to clean impeller chamber so impeller rotates freely; open inlet cap restrainer bolt to clean non-return valve, inspect spring & rubber seal, seal airtight with silicone paste + camlock thread seal.
+- **Routine Checks & Bundle Sellable Heads**:
+  - 6 routine checks: Visual inspection, Rinse pump, Flush inside in clean water, Clean panels, Intake strainer, Cable insulation.
+  - Sellable Head/Flow: CSD2 (FM1 37m/500Lph, RM2S 50m/441Lph, RM2S Max 80m/497Lph, HydroMax 20m/1500Lph); CSB2 (FM1 17m/540Lph, RM2S 45m/480Lph, SR1 15m/843Lph); CSD Legacy (FM1 20m/1700Lph, RM2S 40m/430Lph, RM2S Max 70m/500Lph, SR1 15m/565Lph).
 
 ---
 
@@ -1452,8 +1708,19 @@ Protective guidelines covering the ClimateSmart Battery 1 (CSB1) and ClimateSmar
 
 ---
 
-## 3. Solar MPPT Controllers (CSD1 LEDs & CSD2 Falcon Series)
+## 3. Solar MPPT Controllers (CSDs — CSD1 LEDs & CSD2 Falcon)
 Intelligent controller diagnostics monitoring and flashing alert signals.
+
+### CSD1 (GD32 UX): LED States & Colors (Top: Blue, Middle: Red, Bottom: Green)
+- **No LEDs Displayed**: Check PV MC4 cables, screw block, CSD switch, or overvoltage; escalate to SSC / T&R.
+- **Solid green**: Pump switched ON (whether or not a pump is connected).
+- **Green flashing every 500 ms**: Pump stalls or other pump faults (stall timeout cut from 10 s to 5 s) / check pump cable connection.
+- **Solid green + blue**: MPPT (Maximum Power Point Tracking) is ON, delivering maximum power from the solar panel.
+- **Solid green + red, blinking every 5 s**: Sunlight too low; pump cannot run (check weather, panels, or escalate).
+- **Flashing green, red and blue**: Well dry or dry-run sensor disconnected/clogged; restarts in under 20 minutes once sensor reconnected & water rises.
+- **Solid green, red and blue**: Device locked (verify AMT arrears, unlock on IoT / adjust lockhours).
+- **Green, red and blue flashing for 10 s**: Motor profile changed successfully.
+- **Erasing external flash memory**: Success shows solid green 1 s, then solid red 1 s, then solid blue 1 s.
 
 ### CSD2 (Falcon): Start-Up, Pump Config & Status Displays
 - **Controller OFF / BOOTING**: No power button; powers on when PV is connected (BOOTING), then displays active configuration (CFG-1: RM2SNC, SM1, Old C-Kubwa; CFG-3: FM1 Kubwa 7.5, FR2 Kubwa 3.5).
