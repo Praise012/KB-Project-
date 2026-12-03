@@ -181,6 +181,10 @@ export default function App() {
   const [adminUser, setAdminUser] = useState<AdminProfile | null>(null);
 
   useEffect(() => {
+    if (!auth) {
+      setAdminUser(null);
+      return;
+    }
     const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         const isAllowed = await verifyOrBootstrapAdmin(firebaseUser);

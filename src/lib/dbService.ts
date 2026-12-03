@@ -2,6 +2,7 @@ import {
   auth,
   db,
   googleProvider,
+  isFirebaseConfigured,
   doc,
   getDoc,
   setDoc,
@@ -52,6 +53,9 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
  * Signs in via Firebase Google Sign-In popup.
  */
 export async function signInAdminWithGoogle(): Promise<User> {
+  if (!auth) {
+    throw new Error("Cloud authentication is not configured in this environment.");
+  }
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
 }
@@ -60,6 +64,7 @@ export async function signInAdminWithGoogle(): Promise<User> {
  * Signs out the current Firebase Auth session.
  */
 export async function signOutAdmin(): Promise<void> {
+  if (!auth) return;
   await signOut(auth);
 }
 
@@ -68,7 +73,7 @@ export async function signOutAdmin(): Promise<void> {
  * For the bootstrapped project admin, registers `/admins/{uid}` cleanly on first login.
  */
 export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
-  if (!user.emailVerified) {
+  if (!db || !user.emailVerified) {
     return false;
   }
 
@@ -79,7 +84,6 @@ export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
       return true;
     }
 
-    // Attempt one-time bootstrap for verified owner account (enforced server-side by firestore.rules)
     await setDoc(adminRef, {
       uid: user.uid,
       role: "Admin",
@@ -95,6 +99,7 @@ export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
  * Grants Admin access to another verified Firebase Auth UID (callable only by an existing Admin).
  */
 export async function addAdminByUid(targetUid: string): Promise<void> {
+  if (!db) throw new Error("Cloud database is not configured.");
   const cleanUid = targetUid.trim();
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
     throw new Error("Invalid Firebase Auth UID format.");
@@ -115,6 +120,7 @@ export async function addAdminByUid(targetUid: string): Promise<void> {
  * Revokes Admin access for another Firebase Auth UID.
  */
 export async function removeAdminByUid(targetUid: string): Promise<void> {
+  if (!db) throw new Error("Cloud database is not configured.");
   const cleanUid = targetUid.trim();
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
     throw new Error("Invalid Firebase Auth UID format.");
@@ -132,7 +138,7 @@ export async function removeAdminByUid(targetUid: string): Promise<void> {
  * Only executes writes when an authorized Admin is signed in.
  */
 export async function seedInitialDatabaseIfEmpty() {
-  if (!auth.currentUser || !auth.currentUser.emailVerified) {
+  if (!isFirebaseConfigured || !db || !auth?.currentUser?.emailVerified) {
     return;
   }
 
@@ -195,6 +201,7 @@ export async function seedInitialDatabaseIfEmpty() {
  * Listeners for real-time syncing of configurations
  */
 export function syncPumpConfig(onUpdate: (data: any) => void) {
+  if (!db) return () => {};
   return onSnapshot(
     doc(db, CONFIGS_COLL, "pumps"),
     (snap) => {
@@ -202,13 +209,12 @@ export function syncPumpConfig(onUpdate: (data: any) => void) {
         onUpdate(snap.data());
       }
     },
-    () => {
-      // Fallback safely to bundled offline specs when offline or unavailable
-    }
+    () => {}
   );
 }
 
 export function syncBatteryConfig(onUpdate: (data: any) => void) {
+  if (!db) return () => {};
   return onSnapshot(
     doc(db, CONFIGS_COLL, "batteries"),
     (snap) => {
@@ -221,6 +227,7 @@ export function syncBatteryConfig(onUpdate: (data: any) => void) {
 }
 
 export function syncControllerConfig(onUpdate: (data: any) => void) {
+  if (!db) return () => {};
   return onSnapshot(
     doc(db, CONFIGS_COLL, "controllers"),
     (snap) => {
@@ -233,6 +240,7 @@ export function syncControllerConfig(onUpdate: (data: any) => void) {
 }
 
 export function syncKitsConfig(onUpdate: (items: any[]) => void) {
+  if (!db) return () => {};
   return onSnapshot(
     doc(db, CONFIGS_COLL, "kits"),
     (snap) => {
@@ -248,6 +256,7 @@ export function syncKitsConfig(onUpdate: (items: any[]) => void) {
 }
 
 export function syncSlaConfig(onUpdate: (items: any[]) => void) {
+  if (!db) return () => {};
   return onSnapshot(
     doc(db, CONFIGS_COLL, "sla"),
     (snap) => {
@@ -266,6 +275,7 @@ export function syncSlaConfig(onUpdate: (items: any[]) => void) {
  * Cloud configuration writes (enforced by Firestore rules for verified Admins only)
  */
 export async function savePumpsConfig(data: any) {
+  if (!db) throw new Error("Cloud database is not configured.");
   const pathStr = `${CONFIGS_COLL}/pumps`;
   try {
     await setDoc(doc(db, CONFIGS_COLL, "pumps"), data);
@@ -275,6 +285,7 @@ export async function savePumpsConfig(data: any) {
 }
 
 export async function saveBatteriesConfig(data: any) {
+  if (!db) throw new Error("Cloud database is not configured.");
   const pathStr = `${CONFIGS_COLL}/batteries`;
   try {
     await setDoc(doc(db, CONFIGS_COLL, "batteries"), data);
@@ -284,6 +295,7 @@ export async function saveBatteriesConfig(data: any) {
 }
 
 export async function saveControllersConfig(data: any) {
+  if (!db) throw new Error("Cloud database is not configured.");
   const pathStr = `${CONFIGS_COLL}/controllers`;
   try {
     await setDoc(doc(db, CONFIGS_COLL, "controllers"), data);
@@ -293,6 +305,7 @@ export async function saveControllersConfig(data: any) {
 }
 
 export async function saveKitsConfig(items: any[]) {
+  if (!db) throw new Error("Cloud database is not configured.");
   const pathStr = `${CONFIGS_COLL}/kits`;
   try {
     await setDoc(doc(db, CONFIGS_COLL, "kits"), { name: "KITS_DATA", items });
@@ -302,6 +315,7 @@ export async function saveKitsConfig(items: any[]) {
 }
 
 export async function saveSlaConfig(items: any[]) {
+  if (!db) throw new Error("Cloud database is not configured.");
   const pathStr = `${CONFIGS_COLL}/sla`;
   try {
     await setDoc(doc(db, CONFIGS_COLL, "sla"), { items });

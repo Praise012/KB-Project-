@@ -136,89 +136,81 @@ export default function TroubleWizard({
     }));
   };
 
-  // Authentic vertical 3-LED strip for CSD1 (Top = Blue, Middle = Red, Bottom = Green; only required colors)
+  // Compact horizontal dark LED indicator box showing active colors (matching classic signal presentation)
   const renderLedSpheres = (codeName: string, large = false) => {
     const codeLower = codeName.toLowerCase();
     const isAllOff = codeLower.includes("do not display");
-    const isFlashAll =
-      !isAllOff &&
-      codeLower.includes("flashing") &&
-      codeLower.includes("green") &&
-      codeLower.includes("red") &&
-      codeLower.includes("blue");
     const isSequential = codeLower.includes("erasing external flash");
+    const isBlinking =
+      !isAllOff &&
+      (codeLower.includes("blinking") ||
+        codeLower.includes("flashing") ||
+        isSequential);
 
-    const greenOn = !isAllOff && codeLower.includes("green");
-    const redOn = !isAllOff && codeLower.includes("red");
-    const blueOn = !isAllOff && codeLower.includes("blue");
+    const activeColors: { name: string; bg: string; pingBg: string }[] = [];
 
-    const greenBlink =
-      greenOn &&
-      (codeLower.includes("green flashing") || isFlashAll);
-    const redBlink =
-      redOn &&
-      (codeLower.includes("blinking every 5 s") || isFlashAll);
-    const blueBlink = blueOn && isFlashAll;
+    if (!isAllOff) {
+      if (codeLower.includes("green")) {
+        activeColors.push({
+          name: "green",
+          bg: "bg-emerald-500 shadow-lg shadow-emerald-500/45",
+          pingBg: "bg-emerald-400",
+        });
+      }
+      if (codeLower.includes("red")) {
+        activeColors.push({
+          name: "red",
+          bg: "bg-rose-500 shadow-lg shadow-rose-500/45",
+          pingBg: "bg-rose-400",
+        });
+      }
+      if (codeLower.includes("blue")) {
+        activeColors.push({
+          name: "blue",
+          bg: "bg-blue-500 shadow-lg shadow-blue-500/45",
+          pingBg: "bg-blue-400",
+        });
+      }
+    }
 
-    const slots: {
-      key: "blue" | "red" | "green";
-      active: boolean;
-      blink: boolean;
-      litClass: string;
-      pingClass: string;
-      label: string;
-    }[] = [
-      {
-        key: "blue",
-        active: blueOn,
-        blink: blueBlink,
-        litClass: "bg-[#2563eb] shadow-[0_0_10px_2px_rgba(37,99,235,0.85)]",
-        pingClass: "bg-[#3b82f6]",
-        label: "Blue LED (Top)",
-      },
-      {
-        key: "red",
-        active: redOn,
-        blink: redBlink,
-        litClass: "bg-[#dc2626] shadow-[0_0_10px_2px_rgba(220,38,38,0.85)]",
-        pingClass: "bg-[#ef4444]",
-        label: "Red LED (Middle)",
-      },
-      {
-        key: "green",
-        active: greenOn,
-        blink: greenBlink,
-        litClass: "bg-[#16a34a] shadow-[0_0_10px_2px_rgba(22,163,74,0.85)]",
-        pingClass: "bg-[#22c55e]",
-        label: "Green LED (Bottom)",
-      },
-    ];
+    if (activeColors.length === 0) {
+      activeColors.push({
+        name: "off",
+        bg: "bg-gray-700 opacity-60",
+        pingBg: "",
+      });
+    }
 
     return (
       <div
-        className={`flex flex-col items-center justify-center rounded-lg bg-[#e5e7eb] border border-[#9ca3af] shadow-inner shrink-0 ${
-          large ? "px-2.5 py-2 gap-2" : "px-1.5 py-1.5 gap-1"
+        className={`flex items-center rounded-xl bg-[#0d0d0d]/90 border border-[#1a1a1a] shrink-0 ${
+          large ? "gap-2 px-3 py-2.5" : "gap-1.5 px-2.5 py-2"
         }`}
-        title={isSequential ? "1s Green -> 1s Red -> 1s Blue" : "CSD1 3-LED Stack (Blue / Red / Green)"}
+        title={isSequential ? "1s Green -> 1s Red -> 1s Blue" : codeName}
       >
-        {slots.map((slot) => (
+        {activeColors.map((color, idx) => (
           <div
-            key={slot.key}
-            title={slot.label}
-            className={`relative rounded-full bg-[#374151] p-[2px] flex items-center justify-center border border-[#6b7280] ${
-              large ? "w-5 h-5" : "w-3.5 h-3.5"
+            key={idx}
+            className={`relative rounded-full flex items-center justify-center ${
+              large ? "w-5 h-5" : "w-4 h-4"
             }`}
           >
-            {slot.active && slot.blink && (
-              <span
-                className={`absolute inset-0 rounded-full ${slot.pingClass} opacity-65 animate-ping`}
-                style={{ animationDuration: codeLower.includes("5 s") ? "2s" : "0.9s" }}
+            {isBlinking && color.name !== "off" && (
+              <div
+                className={`absolute inset-0 rounded-full ${color.pingBg} opacity-60 animate-ping`}
+                style={{ animationDuration: codeLower.includes("5 s") ? "2s" : "1.2s" }}
               />
             )}
-            <span
-              className={`relative w-full h-full rounded-full ${
-                slot.active ? slot.litClass : "bg-[#111827]"
-              } ${slot.active && slot.blink ? "animate-pulse" : ""}`}
+            {isBlinking && color.name !== "off" && (
+              <div
+                className={`absolute inset-0 rounded-full ${color.bg} opacity-80 animate-pulse`}
+                style={{ animationDuration: codeLower.includes("5 s") ? "1.6s" : "0.9s" }}
+              />
+            )}
+            <div
+              className={`relative rounded-full ${color.bg} border border-[#222]/30 ${
+                large ? "w-3.5 h-3.5" : "w-2.5 h-2.5"
+              }`}
             />
           </div>
         ))}
@@ -343,9 +335,9 @@ export default function TroubleWizard({
             <div className="lg:col-span-5 bg-[#0c0f0c] p-6 rounded-2xl border border-[#1b221b] space-y-4">
               <div className="flex items-center justify-between border-b border-[#1b221b] pb-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono">
-                  CSD1 OBSERVED LED CODE
+                  OBSERVED LED CODE
                 </span>
-                <span className="text-[10px] text-gray-500 italic">Top: Blue • Mid: Red • Bot: Green</span>
+                <span className="text-[10px] text-gray-500 italic">Select code to analyze</span>
               </div>
               
               <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
@@ -390,9 +382,9 @@ export default function TroubleWizard({
                     <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0d120d] p-3.5 rounded-xl border border-[#1c241c] shadow-sm">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 text-amber-500 shadow-inner">
                         <Radio className="w-3.5 h-3.5 animate-pulse text-amber-500" />
-                        CSD1 GD32 UX SIGNAL ANALYSIS
+                        ACTIVE DECODER SIGNAL ANALYSIS
                       </span>
-                      <span className="text-[10px] font-mono font-bold text-gray-500">REF: CSD1-LED</span>
+                      <span className="text-[10px] font-mono font-bold text-gray-500">REF: LED-CSD</span>
                     </div>
 
                     <div className="flex items-center gap-5 py-3 px-2">
