@@ -140,12 +140,10 @@ export default function TroubleWizard({
   const renderLedSpheres = (codeName: string, large = false) => {
     const codeLower = codeName.toLowerCase();
     const isAllOff = codeLower.includes("do not display");
-    const isSequential = codeLower.includes("erasing external flash");
     const isBlinking =
       !isAllOff &&
       (codeLower.includes("blinking") ||
-        codeLower.includes("flashing") ||
-        isSequential);
+        codeLower.includes("flashing"));
 
     const activeColors: { name: string; bg: string; pingBg: string }[] = [];
 
@@ -186,7 +184,7 @@ export default function TroubleWizard({
         className={`flex items-center rounded-xl bg-[#0d0d0d]/90 border border-[#1a1a1a] shrink-0 ${
           large ? "gap-2 px-3 py-2.5" : "gap-1.5 px-2.5 py-2"
         }`}
-        title={isSequential ? "1s Green -> 1s Red -> 1s Blue" : codeName}
+        title={codeName}
       >
         {activeColors.map((color, idx) => (
           <div

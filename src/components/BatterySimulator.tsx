@@ -220,7 +220,7 @@ export const BATTERY_DISPLAY_PRESETS: BatteryScreenPreset[] = [
   },
 ];
 
-interface BatteryLcdDisplayProps {
+export interface BatteryLcdDisplayProps {
   preset: BatteryScreenPreset;
 }
 
@@ -228,7 +228,7 @@ interface BatteryLcdDisplayProps {
  * Vector/CSS hardware depiction of the actual SunCulture CSB1 / CSB2 backlit cyan-blue 16x2 LCD.
  * Uses identical hardware appearance regardless of CSB1 or CSB2.
  */
-function BatteryLcdDisplay({ preset }: BatteryLcdDisplayProps) {
+export function BatteryLcdDisplay({ preset }: BatteryLcdDisplayProps) {
   const { lcdMode, message, pvBars = 0, outBars = 0, battBars = 0, gsmBars = 0, dim = false } = preset;
   const isOff = lcdMode === "off";
 

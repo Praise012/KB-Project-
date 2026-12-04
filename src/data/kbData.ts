@@ -877,7 +877,7 @@ export const CONTROLLER_DATA: CategoryData = {
       action: "**Status Confirmation:**\nMPPT (Maximum Power Point Tracking) is ON, delivering maximum available power from the solar panel.\n\n**Troubleshooting Procedure:**\n- Optimal solar tracking active; no corrective action required."
     },
     {
-      code: "Solid green + red, blinking every 5 s",
+      code: "Solid green and red",
       meaning: "Sunlight Too Low (Pump Cannot Run)",
       action: "**Possible Causes:**\n- Available sunlight is too low and the pump cannot run\n- Heavy cloud cover, shaded/dirty solar panels, or cable ground resistance issue\n\n**Troubleshooting Procedure:**\n- Check weather conditions and clear any shade/dirt on PV panels\n- Assign an engineer to assess the panel, middle splice waterproof sealing, and/or pump\n- Escalate to SSC and T&R teams if unresolved"
     },
@@ -890,16 +890,6 @@ export const CONTROLLER_DATA: CategoryData = {
       code: "Solid green, red and blue",
       meaning: "Device Locked (IoT / Lockhours / Arrears)",
       action: "**Possible Causes:**\n- Device locked — unlock from the IoT end\n- 840/99999 connectivity lockhours or customer account in arrears\n- Firmware glitch preventing lock release\n\n**Troubleshooting Procedure:**\n- Confirm on AMT whether the customer is in arrears\n- Check on IoT to unlock the device and/or adjust the lock hours setting\n- Escalate to SSC and T&R teams if there is no change"
-    },
-    {
-      code: "Green, red and blue flashing for 10 s",
-      meaning: "Motor Profile Changed Successfully",
-      action: "**Status Confirmation:**\nMotor profile configuration changed and saved successfully on CSD1.\n\n**Troubleshooting Procedure:**\n- Wait for the 10-second confirmation flash to finish; the pump is ready under the updated profile."
-    },
-    {
-      code: "Erasing external flash memory (1 s Green -> Red -> Blue)",
-      meaning: "External Flash Memory Erased Successfully",
-      action: "**Status Confirmation:**\nExternal flash memory erase completed successfully — indicated by solid green for 1 s, then solid red for 1 s, then solid blue for 1 s.\n\n**Troubleshooting Procedure:**\n- Proceed with controller configuration or field testing."
     }
   ],
   troubles: [
@@ -1716,11 +1706,9 @@ Intelligent controller diagnostics monitoring and flashing alert signals.
 - **Solid green**: Pump switched ON (whether or not a pump is connected).
 - **Green flashing every 500 ms**: Pump stalls or other pump faults (stall timeout cut from 10 s to 5 s) / check pump cable connection.
 - **Solid green + blue**: MPPT (Maximum Power Point Tracking) is ON, delivering maximum power from the solar panel.
-- **Solid green + red, blinking every 5 s**: Sunlight too low; pump cannot run (check weather, panels, or escalate).
+- **Solid green and red**: Sunlight too low; pump cannot run (check weather, panels, or escalate).
 - **Flashing green, red and blue**: Well dry or dry-run sensor disconnected/clogged; restarts in under 20 minutes once sensor reconnected & water rises.
 - **Solid green, red and blue**: Device locked (verify AMT arrears, unlock on IoT / adjust lockhours).
-- **Green, red and blue flashing for 10 s**: Motor profile changed successfully.
-- **Erasing external flash memory**: Success shows solid green 1 s, then solid red 1 s, then solid blue 1 s.
 
 ### CSD2 (Falcon): Start-Up, Pump Config & Status Displays
 - **Controller OFF / BOOTING**: No power button; powers on when PV is connected (BOOTING), then displays active configuration (CFG-1: RM2SNC, SM1, Old C-Kubwa; CFG-3: FM1 Kubwa 7.5, FR2 Kubwa 3.5).

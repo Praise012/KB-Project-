@@ -178,7 +178,12 @@ export async function seedInitialDatabaseIfEmpty() {
             ) ||
             !Array.isArray(snap.data()?.ledCodes) ||
             !snap.data()?.ledCodes.some((l: any) =>
-              l.meaning?.includes("MPPT On")
+              l.code === "Solid green and red"
+            ) ||
+            snap.data()?.ledCodes.some(
+              (l: any) =>
+                l.code?.includes("flashing for 10 s") ||
+                l.code?.includes("Erasing external flash")
             ))) ||
         (cfg.id === "batteries" &&
           (!Array.isArray(snap.data()?.troubles) ||

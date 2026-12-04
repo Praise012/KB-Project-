@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import SpecsHub, { SpecsHubNavigation } from "./components/SpecsHub";
 import TroubleWizard from "./components/TroubleWizard";
 import AdminPanel from "./components/AdminPanel";
+import DashboardSimulator from "./components/DashboardSimulator";
 import SunCultureLogo from "./components/SunCultureLogo";
 import { AdminProfile } from "./types";
 import { SPARE_PARTS_EXTRA_ITEMS } from "./data/sparePartsData";
@@ -35,7 +36,6 @@ import {
   CheckCircle2,
   HardDriveDownload,
   Clock,
-  HelpCircle,
   Menu,
   X,
   Zap,
@@ -72,10 +72,15 @@ const loadInitialData = <T,>(key: string, defaultValue: T): T => {
         const hasVmp54 = parsed.troubles.some((t: any) =>
           t.checks?.some((c: string) => c.includes("Vmp >= 54 V"))
         );
-        const hasMergedCsd1 =
+        const hasCleanedLeds =
           Array.isArray(parsed.ledCodes) &&
-          parsed.ledCodes.some((l: any) => l.meaning?.includes("MPPT On"));
-        if (!hasCsd2 || !hasVmp54 || !hasMergedCsd1) {
+          parsed.ledCodes.some((l: any) => l.code === "Solid green and red") &&
+          !parsed.ledCodes.some(
+            (l: any) =>
+              l.code?.includes("flashing for 10 s") ||
+              l.code?.includes("Erasing external flash")
+          );
+        if (!hasCsd2 || !hasVmp54 || !hasCleanedLeds) {
           localStorage.setItem(key, JSON.stringify(defaultValue));
           return defaultValue;
         }
@@ -222,7 +227,12 @@ export default function App() {
       if (
         data?.troubles?.some((t: any) => t.id === "csd2-startup") &&
         Array.isArray(data?.ledCodes) &&
-        data.ledCodes.some((l: any) => l.meaning?.includes("MPPT On"))
+        data.ledCodes.some((l: any) => l.code === "Solid green and red") &&
+        !data.ledCodes.some(
+          (l: any) =>
+            l.code?.includes("flashing for 10 s") ||
+            l.code?.includes("Erasing external flash")
+        )
       ) {
         setControllerState(data);
       }
@@ -485,8 +495,8 @@ export default function App() {
   // Nav definitions
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: Activity },
+    { id: "wizard", label: "Wizard", icon: Wrench },
     { id: "specs", label: "Specs Sheet", icon: Layers },
-    { id: "wizard", label: "Diagnostic Wizard", icon: Wrench },
     { id: "maintenance", label: "Resolution Expectations", icon: ShieldCheck },
   ] as const;
 
@@ -779,8 +789,10 @@ export default function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                       <div className="hidden sm:block min-w-32" aria-hidden="true" />
                       <div className="bg-[#050505] border border-[#1a1a1a] p-4.5 rounded-2xl flex flex-col justify-between min-w-32 shadow-inner">
-                        <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider font-mono">Flashing Codes</span>
-                        <h4 className="text-lg font-bold text-amber-500 font-mono mt-1">6 Decoders</h4>
+                        <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider font-mono">LED Signals</span>
+                        <h4 className="text-lg font-bold text-amber-500 font-mono mt-1 tabular-nums">
+                          {controllerState?.ledCodes?.length || 7} Codes
+                        </h4>
                       </div>
                     </div>
                   </div>
@@ -789,65 +801,28 @@ export default function App() {
                   <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-amber-500/5 blur-3xl -z-0"></div>
                 </div>
 
-                {/* Dashboard grid: Field Simulation Panel on Left, Universal Search occupying full right side */}
+                {/* Dashboard grid: Interactive Power-On & Kit Simulation Panel on Left, Universal Search on Right */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                  {/* Left: Field Simulation Panel */}
-                  <div className="lg:col-span-5 bg-[#0d0d0d] p-6 rounded-2xl border border-[#1a1a1a] shadow-md flex flex-col justify-between space-y-4">
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="font-serif text-base text-white font-medium flex items-center gap-1.5">
-                          <Activity className="w-4.5 h-4.5 text-amber-500" />
-                          Field Simulation Panel
-                        </h4>
-                        <p className="text-xs text-gray-400 leading-normal mt-1">
-                          Simulate actual SunCulture on-site setups (RainMaker2 connected with ClimateSmart Battery). Tap checkboxes or adjust the selector variables to see how the local controller reflects the scenario.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4 animate-fadeIn">
-                        {/* Interactive solar tracker simulator */}
-                        <div className="bg-[#111] p-4 rounded-xl border border-[#1a1a1a] space-y-3">
-                          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">SOLAR PANEL YIELD</span>
-                          <div className="space-y-4">
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="font-medium text-gray-400">Sun Conditions</span>
-                              <span className="font-bold text-amber-500">Full Cloud Shade</span>
-                            </div>
-                            <div className="w-full bg-[#1e1e1e] h-2 rounded-full overflow-hidden">
-                              <div className="bg-amber-500 h-full w-2/5 rounded-full transition-all"></div>
-                            </div>
-                            <p className="text-[11px] text-gray-400 leading-relaxed font-semibold">
-                              ⚠️ Lower voltages logged. Yield reads <strong className="font-bold font-mono text-gray-200">19.5V DC</strong>. The battery charge cycle will trickle slowly. Pump runs optimally at <strong>&gt;24V</strong>.
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Borehole aquifer simulator */}
-                        <div className="bg-[#111] p-4 rounded-xl border border-[#1a1a1a] space-y-3">
-                          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block font-mono">AQUIFER WELL STATUS</span>
-                          <div className="space-y-4">
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="font-medium text-gray-400">Water Present</span>
-                              <span className="font-bold text-rose-500 animate-pulse">Dry Level Triggered</span>
-                            </div>
-                            <div className="w-full bg-[#1e1e1e] h-2 rounded-full overflow-hidden">
-                              <div className="bg-rose-500 h-full w-1/12 rounded-full transition-all"></div>
-                            </div>
-                            <p className="text-[11px] text-gray-400 leading-relaxed font-semibold">
-                              ⚠️ Dynamic sensor water presence probes read <strong className="font-mono text-gray-200">0.0 mS</strong>. The controller activates the 20-min dry lockout wait timer (Slow Yellow Blink).
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-4 bg-[#151515] rounded-xl border border-[#222] text-xs leading-relaxed text-gray-300 flex items-start gap-3">
-                      <HelpCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                      <div>
-                        <strong>Ready to resolve this?</strong> Load the <button onClick={() => setActiveTab("wizard")} className="text-amber-500 font-bold hover:underline cursor-pointer">Diagnostic Wizard</button> to find immediate actions, decode LED codes, or trace fault symptoms step-by-step.
-                      </div>
-                    </div>
-                  </div>
+                  <DashboardSimulator
+                    kitsData={kitsState}
+                    onOpenWizard={(target) => {
+                      setWizardTarget({
+                        system: target.system,
+                        issueId: target.issueId,
+                        ledCode: target.ledCode,
+                        nonce: Date.now(),
+                      });
+                      setActiveTab("wizard");
+                    }}
+                    onOpenKitSpecs={(kitIdx) => {
+                      setSpecsNav({
+                        target: "kits",
+                        kitIdx,
+                        nonce: Date.now(),
+                      });
+                      setActiveTab("specs");
+                    }}
+                  />
 
                   {/* Right: Universal Search Panel (Full assigned column occupancy + high-contrast readability) */}
                   <div className="lg:col-span-7 bg-[#0d0d0d] p-6 rounded-2xl border border-[#1a1a1a] shadow-md flex flex-col justify-between space-y-5 min-h-[540px] h-full">
